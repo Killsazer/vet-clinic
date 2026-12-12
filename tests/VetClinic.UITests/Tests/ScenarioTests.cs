@@ -283,4 +283,48 @@ public class ScenarioTests : UiTestBase
         WaitText("stat-overdue-vaccinations", "2");
         Pass();
     }
+
+    /// <summary>
+    /// UI-14. Зміна виду тварини: Барсика (кіт із протермінованим щепленням від сказу) змінено на кролика.
+    /// Картка показує лише застосовне до кролика щеплення ГХВК, а старі щеплення кота більше не вважаються
+    /// простроченими: лічильник на дашборді зменшується з 2 до 1, фільтр прострочених показує лише Пухнастика.
+    /// </summary>
+    [Fact]
+    public void ChangedSpecies_OldVaccinationsStopCountingAsOverdue()
+    {
+        Begin();
+        var dashboard = new DashboardPage(Ctx).OpenPage();
+        WaitText("stat-overdue-vaccinations", "2");
+
+        // 1) Барсик is a cat with overdue rabies
+        var barsik = new PetDetailsPage(Ctx).OpenPage(1);
+        WaitText("pet-info-name", "Барсик");
+        WaitText("pet-info-species", "Кіт");
+        WaitText("vacc-status-Rabies", "Протерміновано");
+
+        // 2) change the species to rabbit
+        barsik.Edit();
+        WaitUrlContains("/Pets/Edit/1");
+        var form = new PetFormPage(Ctx);
+        form.ChangeSpecies("Rabbit");
+        form.Submit();
+        WaitUrlContains("/Pets/Details/1");
+        WaitText("flash-success", "Дані тварини оновлено.");
+        WaitText("pet-info-species", "Кролик");
+        WaitText("vacc-status-Rhd", "Відсутнє");
+        Assert.False(IsPresent("vacc-row-Rabies"), "Щеплення від сказу не застосовується до кролика");
+        Assert.False(IsPresent("vacc-row-Complex"), "Комплексне щеплення не застосовується до кролика");
+        Step("species-changed");
+
+        // 3) only Пухнастик's RHD is overdue now
+        dashboard.OpenPage();
+        WaitText("stat-overdue-vaccinations", "1");
+
+        // 4) the overdue filter agrees with the counter
+        dashboard.OpenOverdueLink();
+        WaitUrlContains("overdue=true");
+        WaitRowCount(PetsListPage.Table, 1);
+        Assert.Contains("Пухнастик", RowTexts(PetsListPage.Table)[0]);
+        Pass();
+    }
 }

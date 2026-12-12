@@ -42,6 +42,8 @@ public class PetFormPage : PageBase
 
     public string OwnerText => SelectedText("pet-owner");
 
+    public void ChangeSpecies(string species) => Select("pet-species", species);
+
     public void Submit() => ClickAndWaitReload("pet-submit");
 }
 
@@ -74,6 +76,8 @@ public class PetDetailsPage : PageBase
     }
 
     public void Book() => ClickAndWaitReload("pet-book-link");
+
+    public void Edit() => ClickAndWaitReload("pet-edit-link");
 
     public void OpenOwner() => ClickAndWaitReload("pet-info-owner");
 }

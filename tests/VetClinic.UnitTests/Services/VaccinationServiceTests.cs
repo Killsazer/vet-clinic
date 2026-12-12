@@ -405,4 +405,63 @@ public class VaccinationServiceTests
         _pets.Verify(r => r.SearchAsync("Боб", Species.Dog), Times.Once);
         _vaccinations.Verify(r => r.GetAllAsync(), Times.Never);
     }
+
+    /// <summary>
+    /// UT-97. Після зміни виду тварини (кіт → кролик) старі щеплення від сказу і комплексне лишаються в історії,
+    /// але для кролика вони не застосовуються і на картці не показуються, тому не рахуються як прострочені.
+    /// Рахується лише протерміноване ГХВК іншого кролика — разом 1. Репозиторій тварин не викликається.
+    /// </summary>
+    [Fact]
+    public async Task CountOverdueAsync_VaccinesNotApplicableAfterSpeciesChange_NotCounted()
+    {
+        // Arrange
+        var formerCat = new Pet { Id = 52, Name = "Барсик", Species = Species.Rabbit, BirthDate = new DateOnly(2022, 4, 15), OwnerId = OwnerId };
+        var rabbit = Rabbit();
+        _vaccinations.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Vaccination>
+        {
+            WithPet(Vaccination(formerCat.Id, VaccineType.Rabies, new DateOnly(2026, 2, 20), new DateOnly(2027, 2, 20)), formerCat),
+            WithPet(Vaccination(formerCat.Id, VaccineType.Complex, new DateOnly(2026, 2, 1), new DateOnly(2027, 2, 1)), formerCat),
+            WithPet(Vaccination(rabbit.Id, VaccineType.Rhd, new DateOnly(2026, 9, 1), new DateOnly(2027, 2, 28)), rabbit)
+        });
+        var sut = CreateSut();
+
+        // Act
+        var result = await sut.CountOverdueAsync();
+
+        // Assert
+        Assert.Equal(1, result);
+        _pets.Verify(r => r.GetByIdAsync(It.IsAny<int>()), Times.Never);
+    }
+
+    /// <summary>
+    /// UT-98. Фільтр «прострочені щеплення» не показує тварину, у якої протерміновані лише щеплення,
+    /// що не підходять її поточному виду (кіт став кроликом): у результаті лише кролик із протермінованим ГХВК.
+    /// </summary>
+    [Fact]
+    public async Task SearchPetsAsync_OverdueOnlyAfterSpeciesChange_SkipsPetWithInapplicableVaccines()
+    {
+        // Arrange
+        var formerCat = new Pet { Id = 52, Name = "Барсик", Species = Species.Rabbit, BirthDate = new DateOnly(2022, 4, 15), OwnerId = OwnerId };
+        var rabbit = Rabbit();
+        _pets.Setup(r => r.SearchAsync(null, null)).ReturnsAsync(new List<Pet> { formerCat, rabbit });
+        _vaccinations.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Vaccination>
+        {
+            WithPet(Vaccination(formerCat.Id, VaccineType.Rabies, new DateOnly(2026, 2, 20), new DateOnly(2027, 2, 20)), formerCat),
+            WithPet(Vaccination(rabbit.Id, VaccineType.Rhd, new DateOnly(2026, 9, 1), new DateOnly(2027, 2, 28)), rabbit)
+        });
+        var sut = CreateSut();
+
+        // Act
+        var result = await sut.SearchPetsAsync(null, null, overdueOnly: true);
+
+        // Assert
+        Assert.Equal(new[] { RabbitId }, result.Select(p => p.Id).ToArray());
+        Assert.DoesNotContain(result, p => p.Id == formerCat.Id);
+    }
+
+    private static Vaccination WithPet(Vaccination vaccination, Pet pet)
+    {
+        vaccination.Pet = pet;
+        return vaccination;
+    }
 }
