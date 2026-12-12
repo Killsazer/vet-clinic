@@ -1,0 +1,126 @@
+@model PetDetailsViewModel
+@{
+    var pet = Model.Pet;
+    ViewData["Title"] = pet.Name;
+    string StateCss(VaccinationState s) => s switch
+    {
+        VaccinationState.Ok => "badge-ok",
+        VaccinationState.DueSoon => "badge-soon",
+        VaccinationState.Overdue => "badge-overdue",
+        _ => "badge-missing"
+    };
+}
+<div class="page-head">
+    <div>
+        <div class="crumbs"><a href="/Pets">Тварини</a> / картка</div>
+        <h1 data-testid="pet-info-name">@pet.Name</h1>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="/Appointments/Create?petId=@pet.Id" data-testid="pet-book-link">Записати на прийом</a>
+        <a class="btn btn-outline-primary" href="/Dosage?petId=@pet.Id" data-testid="pet-dose-link">Розрахувати дозу</a>
+        <a class="btn btn-outline-secondary" href="/Pets/Edit/@pet.Id" data-testid="pet-edit-link">Редагувати</a>
+        <form method="post" action="/Pets/Delete/@pet.Id" class="d-inline" novalidate>
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-danger" data-testid="pet-delete-btn"
+                    onclick="return confirm('Видалити тварину?')">Видалити</button>
+        </form>
+    </div>
+</div>
+
+<div class="info-grid">
+    <section class="card-panel pet-card">
+        <h2>Пацієнт</h2>
+        <dl class="info-list">
+            <dt>Вид</dt>
+            <dd data-testid="pet-info-species">@UkLabels.Of(pet.Species)</dd>
+            <dt>Дата народження</dt>
+            <dd>@UkFormat.Date(pet.BirthDate)</dd>
+            <dt>Вік</dt>
+            <dd data-testid="pet-info-age">@UkFormat.Age(pet.BirthDate, Model.Today)</dd>
+            <dt>Вага</dt>
+            <dd data-testid="pet-info-weight">@UkFormat.Kg(pet.WeightKg)</dd>
+            <dt>Власник</dt>
+            <dd><a href="/Owners/Details/@pet.OwnerId" data-testid="pet-info-owner">@pet.Owner?.FullName</a></dd>
+        </dl>
+    </section>
+    <section class="card-panel">
+        <h2>Активні записи</h2>
+        <div class="active-meter">
+            <span class="active-count" data-testid="pet-active-count">@Model.ActiveCount / @ClinicRules.MaxActiveAppointmentsPerPet</span>
+            <span class="text-muted small">запланованих прийомів у майбутньому (максимум @ClinicRules.MaxActiveAppointmentsPerPet)</span>
+        </div>
+        <div class="meter-bar"><div class="meter-fill" style="width:@(Model.ActiveCount * 100 / ClinicRules.MaxActiveAppointmentsPerPet)%"></div></div>
+    </section>
+</div>
+
+<section class="card-panel">
+    <div class="panel-head"><h2>Графік щеплень</h2></div>
+    <table class="table table-clean" data-testid="vaccination-schedule">
+        <thead>
+        <tr><th>Щеплення</th><th>Останнє</th><th>Наступне</th><th>Стан</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var item in Model.Schedule)
+        {
+            <tr data-testid="vacc-row-@item.Type">
+                <td>@UkLabels.Of(item.Type)</td>
+                <td data-testid="vacc-last-@item.Type">@(item.LastVaccinatedOn is { } last ? UkFormat.Date(last) : "—")</td>
+                <td data-testid="vacc-next-@item.Type">@(item.NextDueOn is { } next ? UkFormat.Date(next) : "—")</td>
+                <td><span class="status-badge @StateCss(item.State)" data-testid="vacc-status-@item.Type">@UkLabels.Of(item.State)</span></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+
+    <div class="subpanel">
+        <h3>Записати щеплення</h3>
+        <partial name="_FormError" />
+        <form method="post" action="/Pets/@pet.Id/Vaccinations" class="row g-3 align-items-start" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="col-md-4">
+                <label for="vacc-type" class="form-label">Тип</label>
+                <select name="Vaccination.Type" class="form-select" id="vacc-type" data-testid="vacc-type">
+                    @foreach (var t in Model.ApplicableTypes)
+                    {
+                        <option value="@t" selected="@(Model.Vaccination.Type == t)">@UkLabels.Of(t)</option>
+                    }
+                </select>
+                @Html.FieldError("Vaccination.Type", "vacc-type-error")
+            </div>
+            <div class="col-md-4">
+                <label for="vacc-date" class="form-label">Дата щеплення</label>
+                <input type="text" name="Vaccination.Date" value="@Model.Vaccination.Date"
+                       class="form-control @Html.InvalidClass("Vaccination.Date")" id="vacc-date" data-testid="vacc-date" placeholder="дд.мм.рррр" />
+                @Html.FieldError("Vaccination.Date", "vacc-date-error")
+            </div>
+            <div class="col-md-4 form-inline-action">
+                <button type="submit" class="btn btn-primary" data-testid="vacc-submit">Записати</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card-panel">
+    <div class="panel-head"><h2>Історія прийомів</h2></div>
+    <table class="table table-clean" data-testid="pet-appointments-table">
+        <thead>
+        <tr><th>Дата і час</th><th>Лікар</th><th>Тип</th><th>Статус</th><th class="text-end">Ціна</th></tr>
+        </thead>
+        <tbody>
+        @if (Model.History.Count == 0)
+        {
+            <tr><td colspan="5" class="empty-row" data-testid="pet-appointments-table-empty">Нічого не знайдено</td></tr>
+        }
+        @foreach (var a in Model.History)
+        {
+            <tr data-testid="pet-appt-row-@a.Id">
+                <td class="nowrap"><a href="/Appointments/Details/@a.Id">@UkFormat.Date(a.StartTime) @UkFormat.TimeRange(a.StartTime, a.EndTime)</a></td>
+                <td>@a.Veterinarian?.FullName</td>
+                <td>@UkLabels.Of(a.Type)</td>
+                <td>@Html.StatusBadge(a.Status, $"pet-appt-status-{a.Id}")</td>
+                <td class="text-end nowrap">@UkFormat.Money(a.FinalPrice ?? a.EstimatedPrice)</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</section>

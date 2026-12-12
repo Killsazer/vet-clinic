@@ -1,0 +1,10 @@
+@model int
+@{
+    ViewData["Title"] = "Помилка";
+}
+<section class="empty-state">
+    <div class="empty-code">@Model</div>
+    <h1>Щось пішло не так</h1>
+    <p class="text-muted">Спробуйте повторити дію або поверніться на головну сторінку.</p>
+    <a class="btn btn-primary" href="/">На головну</a>
+</section>

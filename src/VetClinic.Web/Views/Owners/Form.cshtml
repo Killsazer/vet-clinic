@@ -1,0 +1,38 @@
+@model OwnerFormViewModel
+@{
+    ViewData["Title"] = Model.IsNew ? "Новий власник" : "Редагування власника";
+}
+<div class="page-head">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p class="page-sub">Контактні дані власника тварини</p>
+    </div>
+</div>
+
+<section class="card-panel form-panel">
+    <partial name="_FormError" />
+    <form asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@(Model.IsNew ? null : Model.Id)" method="post" novalidate>
+        <div class="mb-3">
+            <label for="owner-fullname" class="form-label">ПІБ</label>
+            <input name="FullName" value="@Model.FullName" type="text" class="form-control @Html.InvalidClass("FullName")"
+                   id="owner-fullname" data-testid="owner-fullname" placeholder="Прізвище Ім'я" />
+            @Html.FieldError("FullName", "owner-fullname-error")
+        </div>
+        <div class="mb-3">
+            <label for="owner-phone" class="form-label">Телефон</label>
+            <input name="Phone" value="@Model.Phone" type="text" class="form-control @Html.InvalidClass("Phone")"
+                   id="owner-phone" data-testid="owner-phone" placeholder="+380XXXXXXXXX" />
+            @Html.FieldError("Phone", "owner-phone-error")
+        </div>
+        <div class="mb-3">
+            <label for="owner-email" class="form-label">Email <span class="text-muted">(необов'язково)</span></label>
+            <input name="Email" value="@Model.Email" type="text" class="form-control @Html.InvalidClass("Email")"
+                   id="owner-email" data-testid="owner-email" placeholder="name@example.com" />
+            @Html.FieldError("Email", "owner-email-error")
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" data-testid="owner-submit">Зберегти</button>
+            <a class="btn btn-link" href="@(Model.IsNew ? "/Owners" : $"/Owners/Details/{Model.Id}")">Скасувати</a>
+        </div>
+    </form>
+</section>

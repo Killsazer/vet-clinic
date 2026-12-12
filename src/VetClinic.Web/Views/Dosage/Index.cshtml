@@ -1,0 +1,73 @@
+@model DosageViewModel
+@{
+    ViewData["Title"] = "Калькулятор дози";
+}
+<div class="page-head">
+    <div>
+        <h1>Калькулятор дози</h1>
+        <p class="page-sub">Доза за вагою тварини з урахуванням мінімальної та максимальної дози препарату</p>
+    </div>
+</div>
+
+<div class="dosage-layout">
+    <section class="card-panel form-panel">
+        @if (Model.PetName is not null)
+        {
+            <p class="text-muted">Дані підставлено з картки тварини «@Model.PetName».</p>
+        }
+        <partial name="_FormError" />
+        <form method="post" action="/Dosage" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="PetId" value="@Model.PetId" />
+            <div class="mb-3">
+                <label for="dose-medication" class="form-label">Препарат</label>
+                <select name="MedicationId" class="form-select" id="dose-medication" data-testid="dose-medication">
+                    @foreach (var m in Model.Medications)
+                    {
+                        <option value="@m.Value" selected="@m.Selected">@m.Text</option>
+                    }
+                </select>
+                @Html.FieldError("MedicationId", "dose-medication-error")
+            </div>
+            <div class="mb-3">
+                <label for="dose-species" class="form-label">Вид тварини</label>
+                <select name="Species" class="form-select" id="dose-species" data-testid="dose-species">
+                    @foreach (var s in Enum.GetValues<Species>())
+                    {
+                        <option value="@s" selected="@(Model.Species == s)">@UkLabels.Of(s)</option>
+                    }
+                </select>
+                @Html.FieldError("Species", "dose-species-error")
+            </div>
+            <div class="mb-3">
+                <label for="dose-weight" class="form-label">Вага, кг</label>
+                <input type="text" name="Weight" value="@Model.Weight" class="form-control @Html.InvalidClass("Weight")"
+                       id="dose-weight" data-testid="dose-weight" placeholder="напр. 12,5" />
+                @Html.FieldError("Weight", "dose-weight-error")
+            </div>
+            <button type="submit" class="btn btn-primary" data-testid="dose-submit">Розрахувати</button>
+        </form>
+    </section>
+
+    <section class="card-panel dose-panel">
+        <h2>Результат</h2>
+        @if (Model.Result is { } r)
+        {
+            <div class="dose-name">@r.MedicationName</div>
+            <div class="dose-value" data-testid="dose-result">@UkFormat.Mg(r.DoseMg)</div>
+            <div class="dose-raw" data-testid="dose-raw">Розрахунково: @UkFormat.Mg(r.RawDoseMg)</div>
+            @if (r.AdjustedToMax)
+            {
+                <div class="dose-note" data-testid="dose-adjust-note">Дозу обмежено максимальною (@UkFormat.Mg(r.DoseMg)).</div>
+            }
+            else if (r.AdjustedToMin)
+            {
+                <div class="dose-note" data-testid="dose-adjust-note">Дозу піднято до мінімальної (@UkFormat.Mg(r.DoseMg)).</div>
+            }
+        }
+        else
+        {
+            <p class="text-muted mb-0">Оберіть препарат, вид і вкажіть вагу.</p>
+        }
+    </section>
+</div>

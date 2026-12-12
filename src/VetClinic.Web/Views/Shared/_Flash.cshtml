@@ -1,0 +1,18 @@
+@{
+    var success = TempData[ControllerExtensions.SuccessKey] as string;
+    var error = TempData[ControllerExtensions.ErrorKey] as string;
+}
+@if (!string.IsNullOrEmpty(success))
+{
+    <div class="flash flash-success" role="status">
+        <span class="flash-label">Готово</span>
+        <span data-testid="flash-success">@success</span>
+    </div>
+}
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="flash flash-error" role="alert">
+        <span class="flash-label">Помилка</span>
+        <span data-testid="flash-error">@error</span>
+    </div>
+}

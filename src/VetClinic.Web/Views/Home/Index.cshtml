@@ -1,0 +1,73 @@
+@model DashboardData
+@{
+    ViewData["Title"] = "Головна";
+}
+<div class="page-head">
+    <div>
+        <h1>Головна</h1>
+        <p class="page-sub">Огляд роботи клініки на сьогодні</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="/Appointments/Create" data-testid="quick-new-appointment">Записати на прийом</a>
+        <a class="btn btn-outline-primary" href="/Owners/Create" data-testid="quick-new-owner">Новий власник</a>
+        <a class="btn btn-outline-secondary" href="/Dosage" data-testid="quick-dosage">Калькулятор дози</a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card stat-teal">
+        <div class="stat-label">Прийоми сьогодні</div>
+        <div class="stat-value" data-testid="stat-today-appointments">@Model.TodayAppointments</div>
+        <div class="stat-hint">заплановано на день</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Власники</div>
+        <div class="stat-value" data-testid="stat-owners">@Model.Owners</div>
+        <div class="stat-hint"><a href="/Owners">усі власники</a></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Тварини</div>
+        <div class="stat-value" data-testid="stat-pets">@Model.Pets</div>
+        <div class="stat-hint"><a href="/Pets">картотека</a></div>
+    </div>
+    <a class="stat-card stat-alert stat-link" href="/Pets?overdue=true" data-testid="stat-overdue-link">
+        <div class="stat-label">Прострочені щеплення</div>
+        <div class="stat-value" data-testid="stat-overdue-vaccinations">@Model.OverdueVaccinations</div>
+        <div class="stat-hint">переглянути тварин</div>
+    </a>
+</div>
+
+<section class="card-panel">
+    <div class="panel-head">
+        <h2>Найближчі прийоми</h2>
+        <a href="/Appointments?status=Scheduled" class="panel-link">Усі заплановані</a>
+    </div>
+    <table class="table table-clean" data-testid="upcoming-table">
+        <thead>
+        <tr><th>Дата і час</th><th>Тварина</th><th>Власник</th><th>Лікар</th><th>Тип</th><th></th></tr>
+        </thead>
+        <tbody>
+        @if (Model.Upcoming.Count == 0)
+        {
+            <tr><td colspan="6" class="empty-row" data-testid="upcoming-table-empty">Нічого не знайдено</td></tr>
+        }
+        @foreach (var a in Model.Upcoming)
+        {
+            <tr data-testid="upcoming-row-@a.Id">
+                <td class="nowrap">@UkFormat.Date(a.StartTime) <strong>@UkFormat.Time(a.StartTime)</strong></td>
+                <td>@a.Pet?.Name</td>
+                <td>@a.Pet?.Owner?.FullName</td>
+                <td>@a.Veterinarian?.FullName</td>
+                <td>
+                    @UkLabels.Of(a.Type)
+                    @if (a.IsUrgent)
+                    {
+                        <span class="urgent-tag">терміново</span>
+                    }
+                </td>
+                <td class="text-end"><a href="/Appointments/Details/@a.Id">Відкрити</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</section>

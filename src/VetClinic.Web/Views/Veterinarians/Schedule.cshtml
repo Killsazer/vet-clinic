@@ -1,0 +1,73 @@
+@model ScheduleViewModel
+@{
+    var s = Model.Schedule;
+    ViewData["Title"] = $"Розклад — {s.Vet.FullName}";
+    var loadPercent = s.WorkingMinutes == 0 ? 0 : Math.Min(100, s.BookedMinutes * 100 / s.WorkingMinutes);
+}
+<div class="page-head">
+    <div>
+        <div class="crumbs"><a href="/Veterinarians">Лікарі</a> / розклад</div>
+        <h1 data-testid="schedule-title">@s.Vet.FullName — @UkFormat.Date(s.Date)</h1>
+        <p class="page-sub">@s.Vet.Specialization · @UkLabels.Of(s.Vet.WorkDays) · @UkFormat.TimeRange(s.Vet.WorkStart, s.Vet.WorkEnd)</p>
+    </div>
+</div>
+
+<div class="schedule-toolbar">
+    <a class="btn btn-outline-secondary" href="/Veterinarians/Schedule/@s.Vet.Id?date=@UkFormat.Date(Model.Previous)" data-testid="schedule-prev">← Попередній день</a>
+    <form method="get" action="/Veterinarians/Schedule/@s.Vet.Id" class="schedule-date-form" novalidate>
+        <label for="schedule-date" class="visually-hidden">Дата</label>
+        <input type="text" class="form-control" id="schedule-date" name="date" value="@UkFormat.Date(s.Date)"
+               placeholder="дд.мм.рррр" data-testid="schedule-date" />
+        <button type="submit" class="btn btn-primary" data-testid="schedule-go">Показати</button>
+    </form>
+    <a class="btn btn-outline-secondary" href="/Veterinarians/Schedule/@s.Vet.Id?date=@UkFormat.Date(Model.Next)" data-testid="schedule-next">Наступний день →</a>
+</div>
+
+@if (!s.IsWorkingDay)
+{
+    <section class="card-panel dayoff-panel">
+        <p class="dayoff" data-testid="schedule-dayoff">Лікар не працює в цей день</p>
+    </section>
+}
+else
+{
+    <section class="card-panel">
+        <div class="load-row">
+            <span class="load-text" data-testid="schedule-load">Зайнято: @s.BookedMinutes хв із @s.WorkingMinutes хв</span>
+            <div class="meter-bar flex-grow-1"><div class="meter-fill" style="width:@(loadPercent)%"></div></div>
+        </div>
+        <table class="table table-clean" data-testid="schedule-table">
+            <thead>
+            <tr><th>Час</th><th>Тварина</th><th>Власник</th><th>Тип</th><th>Статус</th><th class="text-end">Дії</th></tr>
+            </thead>
+            <tbody>
+            @if (s.Appointments.Count == 0)
+            {
+                <tr><td colspan="6" class="empty-row" data-testid="schedule-table-empty">Нічого не знайдено</td></tr>
+            }
+            @foreach (var a in s.Appointments)
+            {
+                <tr data-testid="schedule-row-@a.Id" class="@(a.Status == AppointmentStatus.Scheduled ? "" : "row-muted")">
+                    <td class="nowrap"><a href="/Appointments/Details/@a.Id"><strong>@UkFormat.TimeRange(a.StartTime, a.EndTime)</strong></a></td>
+                    <td>@a.Pet?.Name</td>
+                    <td>@a.Pet?.Owner?.FullName</td>
+                    <td>
+                        @UkLabels.Of(a.Type)
+                        @if (a.IsUrgent)
+                        {
+                            <span class="urgent-tag">терміново</span>
+                        }
+                    </td>
+                    <td>@Html.StatusBadge(a.Status, $"appt-status-{a.Id}")</td>
+                    <td class="text-end">
+                        @if (a.Status == AppointmentStatus.Scheduled)
+                        {
+                            @await Html.PartialAsync("_StatusActions", (a.Id, Model.ReturnUrl, string.Empty))
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </section>
+}

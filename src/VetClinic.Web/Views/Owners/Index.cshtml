@@ -1,0 +1,43 @@
+@model OwnersIndexViewModel
+@{
+    ViewData["Title"] = "Власники";
+}
+<div class="page-head">
+    <div>
+        <h1>Власники</h1>
+        <p class="page-sub">Пошук за ПІБ або номером телефону</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="/Owners/Create" data-testid="owner-create-link">Додати власника</a>
+    </div>
+</div>
+
+<form method="get" action="/Owners" class="filter-bar" novalidate>
+    <label for="owner-search-input" class="visually-hidden">Пошук</label>
+    <input type="text" class="form-control" id="owner-search-input" name="q" value="@Model.Query"
+           placeholder="ПІБ або телефон" data-testid="owner-search-input" />
+    <button type="submit" class="btn btn-outline-primary" data-testid="owner-search-btn">Знайти</button>
+</form>
+
+<section class="card-panel">
+    <table class="table table-clean" data-testid="owners-table">
+        <thead>
+        <tr><th>ПІБ</th><th>Телефон</th><th>Email</th><th class="text-end">К-сть тварин</th></tr>
+        </thead>
+        <tbody>
+        @if (Model.Owners.Count == 0)
+        {
+            <tr><td colspan="4" class="empty-row" data-testid="owners-table-empty">Нічого не знайдено</td></tr>
+        }
+        @foreach (var o in Model.Owners)
+        {
+            <tr data-testid="owner-row-@o.Id">
+                <td><a href="/Owners/Details/@o.Id" data-testid="owner-details-@o.Id">@o.FullName</a></td>
+                <td class="nowrap">@o.Phone</td>
+                <td>@(o.Email ?? "—")</td>
+                <td class="text-end">@o.Pets.Count</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</section>

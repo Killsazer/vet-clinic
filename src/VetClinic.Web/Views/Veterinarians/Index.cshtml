@@ -1,0 +1,32 @@
+@model IReadOnlyList<Veterinarian>
+@{
+    ViewData["Title"] = "Лікарі";
+}
+<div class="page-head">
+    <div>
+        <h1>Лікарі</h1>
+        <p class="page-sub">Графік роботи і розклад на день</p>
+    </div>
+</div>
+
+<section class="card-panel">
+    <table class="table table-clean" data-testid="vets-table">
+        <thead>
+        <tr><th>ПІБ</th><th>Спеціалізація</th><th>Робочі дні</th><th>Години</th><th></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var v in Model)
+        {
+            <tr data-testid="vet-row-@v.Id">
+                <td><strong>@v.FullName</strong></td>
+                <td>@v.Specialization</td>
+                <td>@UkLabels.Of(v.WorkDays)</td>
+                <td class="nowrap">@UkFormat.TimeRange(v.WorkStart, v.WorkEnd)</td>
+                <td class="text-end">
+                    <a class="btn btn-sm btn-outline-primary" href="/Veterinarians/Schedule/@v.Id" data-testid="vet-schedule-@v.Id">Розклад</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</section>

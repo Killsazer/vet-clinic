@@ -1,0 +1,62 @@
+@model PetFormViewModel
+@{
+    ViewData["Title"] = Model.IsNew ? "Нова тварина" : "Редагування тварини";
+}
+<div class="page-head">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p class="page-sub">Основні дані пацієнта</p>
+    </div>
+</div>
+
+<section class="card-panel form-panel">
+    <partial name="_FormError" />
+    <form asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@(Model.IsNew ? null : Model.Id)" method="post" novalidate>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label for="pet-name" class="form-label">Кличка</label>
+                <input name="Name" value="@Model.Name" type="text" class="form-control @Html.InvalidClass("Name")"
+                       id="pet-name" data-testid="pet-name" />
+                @Html.FieldError("Name", "pet-name-error")
+            </div>
+            <div class="col-md-6">
+                <label for="pet-species" class="form-label">Вид</label>
+                <select name="Species" class="form-select @Html.InvalidClass("Species")" id="pet-species" data-testid="pet-species">
+                    <option value="" selected="@(Model.Species is null)">— оберіть вид —</option>
+                    @foreach (var s in Enum.GetValues<Species>())
+                    {
+                        <option value="@s" selected="@(Model.Species == s)">@UkLabels.Of(s)</option>
+                    }
+                </select>
+                @Html.FieldError("Species", "pet-species-error")
+            </div>
+            <div class="col-md-6">
+                <label for="pet-birthdate" class="form-label">Дата народження</label>
+                <input name="BirthDate" value="@Model.BirthDate" type="text" class="form-control @Html.InvalidClass("BirthDate")"
+                       id="pet-birthdate" data-testid="pet-birthdate" placeholder="дд.мм.рррр" />
+                @Html.FieldError("BirthDate", "pet-birthdate-error")
+            </div>
+            <div class="col-md-6">
+                <label for="pet-weight" class="form-label">Вага, кг</label>
+                <input name="Weight" value="@Model.Weight" type="text" class="form-control @Html.InvalidClass("Weight")"
+                       id="pet-weight" data-testid="pet-weight" placeholder="напр. 4,5" />
+                @Html.FieldError("Weight", "pet-weight-error")
+            </div>
+            <div class="col-12">
+                <label for="pet-owner" class="form-label">Власник</label>
+                <select name="OwnerId" class="form-select @Html.InvalidClass("OwnerId")" id="pet-owner" data-testid="pet-owner">
+                    <option value="" selected="@(Model.OwnerId is null)">— оберіть власника —</option>
+                    @foreach (var o in Model.Owners)
+                    {
+                        <option value="@o.Value" selected="@o.Selected">@o.Text</option>
+                    }
+                </select>
+                @Html.FieldError("OwnerId", "pet-owner-error")
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" data-testid="pet-submit">Зберегти</button>
+            <a class="btn btn-link" href="@(Model.IsNew ? "/Pets" : $"/Pets/Details/{Model.Id}")">Скасувати</a>
+        </div>
+    </form>
+</section>

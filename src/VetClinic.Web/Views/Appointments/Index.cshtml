@@ -1,0 +1,63 @@
+@model AppointmentsIndexViewModel
+@{
+    ViewData["Title"] = "Записи";
+}
+<div class="page-head">
+    <div>
+        <h1>Записи на прийом</h1>
+        <p class="page-sub">Фільтр за статусом, лікарем і датою</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="/Appointments/Create" data-testid="appt-create-link">Новий запис</a>
+    </div>
+</div>
+
+<form method="get" action="/Appointments" class="filter-bar" novalidate>
+    <label for="appt-filter-status" class="visually-hidden">Статус</label>
+    <select class="form-select filter-select" id="appt-filter-status" name="status" data-testid="appt-filter-status">
+        <option value="" selected="@(Model.Status is null)">Усі статуси</option>
+        @foreach (var st in Enum.GetValues<AppointmentStatus>())
+        {
+            <option value="@st" selected="@(Model.Status == st)">@UkLabels.Of(st)</option>
+        }
+    </select>
+    <label for="appt-filter-vet" class="visually-hidden">Лікар</label>
+    <select class="form-select filter-select" id="appt-filter-vet" name="vetId" data-testid="appt-filter-vet">
+        <option value="" selected="@(Model.VetId is null)">Усі лікарі</option>
+        @foreach (var v in Model.Vets)
+        {
+            <option value="@v.Value" selected="@v.Selected">@v.Text</option>
+        }
+    </select>
+    <label for="appt-filter-date" class="visually-hidden">Дата</label>
+    <input type="text" class="form-control filter-date" id="appt-filter-date" name="date" value="@Model.Date"
+           placeholder="дд.мм.рррр" data-testid="appt-filter-date" />
+    <button type="submit" class="btn btn-outline-primary" data-testid="appt-filter-btn">Застосувати</button>
+</form>
+
+<section class="card-panel">
+    <table class="table table-clean" data-testid="appointments-table">
+        <thead>
+        <tr><th>Дата і час</th><th>Тварина</th><th>Власник</th><th>Лікар</th><th>Тип</th><th>Статус</th><th class="text-end">Ціна</th><th></th></tr>
+        </thead>
+        <tbody>
+        @if (Model.Appointments.Count == 0)
+        {
+            <tr><td colspan="8" class="empty-row" data-testid="appointments-table-empty">Нічого не знайдено</td></tr>
+        }
+        @foreach (var a in Model.Appointments)
+        {
+            <tr data-testid="appt-row-@a.Id">
+                <td class="nowrap">@UkFormat.Date(a.StartTime) @UkFormat.TimeRange(a.StartTime, a.EndTime)</td>
+                <td>@a.Pet?.Name</td>
+                <td>@a.Pet?.Owner?.FullName</td>
+                <td>@a.Veterinarian?.FullName</td>
+                <td>@UkLabels.Of(a.Type)</td>
+                <td>@Html.StatusBadge(a.Status, $"appt-row-status-{a.Id}")</td>
+                <td class="text-end nowrap">@UkFormat.Money(a.FinalPrice ?? a.EstimatedPrice)</td>
+                <td class="text-end"><a href="/Appointments/Details/@a.Id" data-testid="appt-details-@a.Id">Деталі</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</section>

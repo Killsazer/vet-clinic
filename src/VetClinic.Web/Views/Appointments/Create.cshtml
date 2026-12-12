@@ -1,0 +1,96 @@
+@model AppointmentFormViewModel
+@{
+    ViewData["Title"] = "Запис на прийом";
+}
+<div class="page-head">
+    <div>
+        <h1>Запис на прийом</h1>
+        <p class="page-sub">Час — у межах робочих годин лікаря, не більше ніж на @ClinicRules.BookingHorizonDays днів наперед</p>
+    </div>
+</div>
+
+<section class="card-panel form-panel">
+    <partial name="_FormError" />
+    <form asp-action="Create" method="post" novalidate>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label for="appt-pet" class="form-label">Тварина</label>
+                <select name="PetId" class="form-select @Html.InvalidClass("PetId")" id="appt-pet" data-testid="appt-pet">
+                    <option value="" selected="@(Model.PetId is null)">— оберіть тварину —</option>
+                    @foreach (var p in Model.Pets)
+                    {
+                        <option value="@p.Value" selected="@p.Selected">@p.Text</option>
+                    }
+                </select>
+                @Html.FieldError("PetId", "appt-pet-error")
+            </div>
+            <div class="col-md-6">
+                <label for="appt-vet" class="form-label">Лікар</label>
+                <select name="VeterinarianId" class="form-select @Html.InvalidClass("VeterinarianId")" id="appt-vet" data-testid="appt-vet">
+                    <option value="" selected="@(Model.VeterinarianId is null)">— оберіть лікаря —</option>
+                    @foreach (var v in Model.Vets)
+                    {
+                        <option value="@v.Value" selected="@v.Selected">@v.Text</option>
+                    }
+                </select>
+                @Html.FieldError("VeterinarianId", "appt-vet-error")
+            </div>
+            <div class="col-md-4">
+                <label for="appt-date" class="form-label">Дата</label>
+                <input type="text" name="Date" value="@Model.Date" class="form-control @Html.InvalidClass("Date")"
+                       id="appt-date" data-testid="appt-date" placeholder="дд.мм.рррр" />
+                @Html.FieldError("Date", "appt-date-error")
+            </div>
+            <div class="col-md-4">
+                <label for="appt-time" class="form-label">Час початку</label>
+                <select name="Time" class="form-select @Html.InvalidClass("Time")" id="appt-time" data-testid="appt-time">
+                    @foreach (var t in SelectLists.TimeSlots())
+                    {
+                        <option value="@t.Value" selected="@(t.Value == Model.Time)">@t.Text</option>
+                    }
+                </select>
+                @Html.FieldError("Time", "appt-time-error")
+            </div>
+            <div class="col-md-4">
+                <label for="appt-duration" class="form-label">Тривалість</label>
+                <select name="DurationMinutes" class="form-select" id="appt-duration" data-testid="appt-duration">
+                    @foreach (var d in SelectLists.Durations())
+                    {
+                        <option value="@d.Value" selected="@(d.Value == Model.DurationMinutes.ToString())">@d.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="appt-type" class="form-label">Тип прийому</label>
+                <select name="Type" class="form-select" id="appt-type" data-testid="appt-type">
+                    @foreach (var t in Enum.GetValues<AppointmentType>())
+                    {
+                        <option value="@t" selected="@(Model.Type == t)">@UkLabels.Of(t)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+                <div class="form-check urgent-check">
+                    <input type="checkbox" class="form-check-input" name="IsUrgent" value="true" id="appt-urgent"
+                           checked="@Model.IsUrgent" data-testid="appt-urgent" />
+                    <label class="form-check-label" for="appt-urgent">Терміновий прийом (+@ClinicRules.UrgentSurchargePercent %)</label>
+                </div>
+            </div>
+            <div class="col-12">
+                <label for="appt-notes" class="form-label">Примітка</label>
+                <textarea name="Notes" class="form-control @Html.InvalidClass("Notes")" id="appt-notes" rows="3"
+                          data-testid="appt-notes">@Model.Notes</textarea>
+                @Html.FieldError("Notes", "appt-notes-error")
+            </div>
+        </div>
+        <input type="hidden" name="IsUrgent" value="false" />
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" data-testid="appt-submit">Записати</button>
+            <a class="btn btn-link" href="/Appointments">Скасувати</a>
+        </div>
+    </form>
+    <div class="price-hint">
+        Базова вартість: консультація @UkFormat.Money(ClinicRules.ConsultationPrice), вакцинація @UkFormat.Money(ClinicRules.VaccinationPrice),
+        стоматологія @UkFormat.Money(ClinicRules.DentalPrice). Понад @ClinicRules.IncludedMinutes хв — @UkFormat.Money(ClinicRules.ExtraBlockPrice) за кожні 15 хв.
+    </div>
+</section>

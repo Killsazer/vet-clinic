@@ -1,0 +1,46 @@
+@inject TimeProvider Clock
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Active(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — ВетКлініка «Лапка»</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-brand">
+        <span class="brand-mark" aria-hidden="true">Л</span>
+        <a href="/" class="brand" data-testid="brand">ВетКлініка «Лапка»</a>
+    </div>
+    <div class="clinic-clock">
+        <span class="clinic-clock-label">Час клініки</span>
+        <span class="clinic-clock-value" data-testid="clinic-now">@UkFormat.DateTimeValue(Clock.GetClinicNow())</span>
+    </div>
+</header>
+<div class="app-shell">
+    <nav class="sidebar" aria-label="Головне меню">
+        <div class="sidebar-section">Робота</div>
+        <a class="nav-item @Active("Home")" href="/" data-testid="nav-home">Головна</a>
+        <a class="nav-item @Active("Appointments")" href="/Appointments" data-testid="nav-appointments">Записи</a>
+        <a class="nav-item @Active("Veterinarians")" href="/Veterinarians" data-testid="nav-vets">Лікарі</a>
+        <div class="sidebar-section">Картотека</div>
+        <a class="nav-item @Active("Owners")" href="/Owners" data-testid="nav-owners">Власники</a>
+        <a class="nav-item @Active("Pets")" href="/Pets" data-testid="nav-pets">Тварини</a>
+        <div class="sidebar-section">Інструменти</div>
+        <a class="nav-item @Active("Dosage")" href="/Dosage" data-testid="nav-dosage">Калькулятор дози</a>
+    </nav>
+    <main class="content">
+        <partial name="_Flash" />
+        @RenderBody()
+    </main>
+</div>
+<footer class="footer">ВетКлініка «Лапка» · облік тварин і запис на прийом</footer>
+</body>
+</html>

@@ -1,0 +1,64 @@
+@model AppointmentDetailsViewModel
+@{
+    var a = Model.Appointment;
+    ViewData["Title"] = $"Запис №{a.Id}";
+}
+<div class="page-head">
+    <div>
+        <div class="crumbs"><a href="/Appointments">Записи</a> / №@a.Id</div>
+        <h1>Запис на прийом</h1>
+    </div>
+    <div class="page-actions">
+        @Html.StatusBadge(a.Status, "appt-status")
+    </div>
+</div>
+
+<div class="info-grid">
+    <section class="card-panel">
+        <h2>Деталі</h2>
+        <dl class="info-list">
+            <dt>Тварина</dt>
+            <dd><a href="/Pets/Details/@a.PetId" data-testid="appt-info-pet">@a.Pet?.Name</a></dd>
+            <dt>Власник</dt>
+            <dd>@a.Pet?.Owner?.FullName</dd>
+            <dt>Лікар</dt>
+            <dd data-testid="appt-info-vet">@a.Veterinarian?.FullName</dd>
+            <dt>Час</dt>
+            <dd data-testid="appt-info-time">@UkFormat.Date(a.StartTime) @UkFormat.TimeRange(a.StartTime, a.EndTime)</dd>
+            <dt>Тип</dt>
+            <dd data-testid="appt-info-type">@UkLabels.Of(a.Type)</dd>
+            <dt>Терміновість</dt>
+            <dd>@(a.IsUrgent ? "Так" : "Ні")</dd>
+            @if (!string.IsNullOrEmpty(a.Notes))
+            {
+                <dt>Примітка</dt>
+                <dd>@a.Notes</dd>
+            }
+        </dl>
+    </section>
+    <section class="card-panel">
+        <h2>Вартість</h2>
+        <dl class="info-list">
+            <dt>Орієнтовна</dt>
+            <dd data-testid="appt-estimated-price">@UkFormat.Money(a.EstimatedPrice)</dd>
+        </dl>
+        @if (Model.Breakdown is { } p)
+        {
+            <table class="table table-sm price-table" data-testid="price-breakdown">
+                <tbody>
+                <tr><td>Базова вартість</td><td class="text-end" data-testid="price-base">@UkFormat.Money(p.BasePrice)</td></tr>
+                <tr><td>Додаткова тривалість</td><td class="text-end" data-testid="price-extra">@UkFormat.Money(p.DurationExtra)</td></tr>
+                <tr><td>Надбавка за терміновість</td><td class="text-end" data-testid="price-surcharge">@UkFormat.Money(p.UrgentSurcharge)</td></tr>
+                <tr><td>Знижка постійного клієнта</td><td class="text-end" data-testid="price-discount">@UkFormat.Money(p.Discount)</td></tr>
+                <tr class="price-total-row"><td>До сплати</td><td class="text-end" data-testid="price-total">@UkFormat.Money(p.Total)</td></tr>
+                </tbody>
+            </table>
+        }
+        @if (a.Status == AppointmentStatus.Scheduled)
+        {
+            <div class="details-actions">
+                @await Html.PartialAsync("_StatusActions", (a.Id, $"/Appointments/Details/{a.Id}", "btn"))
+            </div>
+        }
+    </section>
+</div>

@@ -1,0 +1,63 @@
+@model PetsIndexViewModel
+@{
+    ViewData["Title"] = "Тварини";
+}
+<div class="page-head">
+    <div>
+        <h1>Тварини</h1>
+        <p class="page-sub">Картотека пацієнтів клініки</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="/Pets/Create" data-testid="pet-create-link">Додати тварину</a>
+    </div>
+</div>
+
+<form method="get" action="/Pets" class="filter-bar" novalidate>
+    <label for="pet-search-input" class="visually-hidden">Пошук</label>
+    <input type="text" class="form-control" id="pet-search-input" name="q" value="@Model.Query"
+           placeholder="Кличка або власник" data-testid="pet-search-input" />
+    <label for="pet-species-filter" class="visually-hidden">Вид</label>
+    <select class="form-select filter-select" id="pet-species-filter" name="species" data-testid="pet-species-filter">
+        <option value="" selected="@(Model.Species is null)">Усі</option>
+        @foreach (var s in Enum.GetValues<Species>())
+        {
+            <option value="@s" selected="@(Model.Species == s)">@UkLabels.Of(s)</option>
+        }
+    </select>
+    <div class="form-check filter-check">
+        <input type="checkbox" class="form-check-input" id="pet-overdue-only" name="overdue" value="true"
+               checked="@Model.OverdueOnly" data-testid="pet-overdue-only" />
+        <label class="form-check-label" for="pet-overdue-only">Лише з простроченими щепленнями</label>
+    </div>
+    <button type="submit" class="btn btn-outline-primary" data-testid="pet-filter-btn">Застосувати</button>
+</form>
+
+<section class="card-panel">
+    <table class="table table-clean" data-testid="pets-table">
+        <thead>
+        <tr><th>Кличка</th><th>Вид</th><th>Вік</th><th class="text-end">Вага</th><th>Власник</th></tr>
+        </thead>
+        <tbody>
+        @if (Model.Pets.Count == 0)
+        {
+            <tr><td colspan="5" class="empty-row" data-testid="pets-table-empty">Нічого не знайдено</td></tr>
+        }
+        @foreach (var p in Model.Pets)
+        {
+            <tr data-testid="pet-row-@p.Id">
+                <td>
+                    <a href="/Pets/Details/@p.Id">@p.Name</a>
+                    @if (Model.OverduePetIds.Contains(p.Id))
+                    {
+                        <span class="overdue-dot" title="Є прострочені щеплення"></span>
+                    }
+                </td>
+                <td>@UkLabels.Of(p.Species)</td>
+                <td>@UkFormat.Age(p.BirthDate, Model.Today)</td>
+                <td class="text-end">@UkFormat.Kg(p.WeightKg)</td>
+                <td><a href="/Owners/Details/@p.OwnerId">@p.Owner?.FullName</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</section>

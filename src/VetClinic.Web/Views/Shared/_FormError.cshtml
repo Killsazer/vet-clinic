@@ -1,0 +1,7 @@
+@{
+    var message = ViewData[ControllerExtensions.FormErrorKey] as string;
+}
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="form-error" role="alert" data-testid="form-error">@message</div>
+}

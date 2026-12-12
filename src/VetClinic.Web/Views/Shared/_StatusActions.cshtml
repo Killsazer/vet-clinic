@@ -1,0 +1,22 @@
+@model (int Id, string ReturnUrl, string Suffix)
+@* Suffix "" → appt-complete-{id}; "btn" → appt-complete-btn *@
+@{
+    string TestId(string action) => Model.Suffix == "btn" ? $"appt-{action}-btn" : $"appt-{action}-{Model.Id}";
+}
+<div class="status-actions">
+    <form method="post" action="/Appointments/Complete/@Model.Id" novalidate>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        <button type="submit" class="btn btn-sm btn-success" data-testid="@TestId("complete")">Завершити</button>
+    </form>
+    <form method="post" action="/Appointments/Cancel/@Model.Id" novalidate>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        <button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="@TestId("cancel")">Скасувати</button>
+    </form>
+    <form method="post" action="/Appointments/NoShow/@Model.Id" novalidate>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        <button type="submit" class="btn btn-sm btn-outline-danger" data-testid="@TestId("noshow")">Неявка</button>
+    </form>
+</div>
