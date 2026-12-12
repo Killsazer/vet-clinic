@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VetClinic.Web.Data;
@@ -13,12 +14,15 @@ namespace VetClinic.Web;
 
 public class Program
 {
+    public const string UiTestEnvironment = "UITest";
+
     public static void Main(string[] args) => BuildApp(new WebApplicationOptions { Args = args }).Run();
 
     public static WebApplication BuildApp(WebApplicationOptions options)
     {
         var builder = WebApplication.CreateBuilder(options);
         var services = builder.Services;
+        var isUiTest = builder.Environment.IsEnvironment(UiTestEnvironment);
 
         services.AddControllersWithViews(mvc =>
             {
@@ -44,7 +48,23 @@ public class Program
         var connectionString = builder.Configuration.GetConnectionString("Default") ?? "Data Source=vetclinic.db";
         services.AddDbContext<VetClinicDbContext>(o => o.UseSqlite(connectionString));
 
-        services.AddSingleton(TimeProvider.System);
+        var fixedNow = builder.Configuration["Clock:FixedNow"];
+        if (!string.IsNullOrWhiteSpace(fixedNow))
+        {
+            var clinicNow = DateTime.ParseExact(fixedNow, "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
+            var clock = new FixedTimeProvider(clinicNow);
+            services.AddSingleton(clock);
+            services.AddSingleton<TimeProvider>(clock);
+        }
+        else
+        {
+            services.AddSingleton(TimeProvider.System);
+        }
+
+        if (isUiTest)
+        {
+            services.AddDataProtection().UseEphemeralDataProtectionProvider();
+        }
 
         services.AddScoped<IOwnerRepository, EfOwnerRepository>();
         services.AddScoped<IPetRepository, EfPetRepository>();
