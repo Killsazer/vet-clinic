@@ -115,4 +115,40 @@ public class OwnerTests : UiTestBase
         Assert.False(IsPresent("owners-table-empty"));
         Pass();
     }
+
+    /// <summary>
+    /// UI-13. Довжина ПІБ перевіряється після обрізання пробілів: « Я » (1 символ) відхиляється повідомленням
+    /// під полем, власник не створюється; «  Ян  » (рівно 2 символи) приймається і зберігається без пробілів,
+    /// у списку з'являється рівно один новий власник.
+    /// </summary>
+    [Fact]
+    public void OwnerForm_NameWithSurroundingSpaces_ValidatedAfterTrim()
+    {
+        Begin();
+        var form = new OwnerFormPage(Ctx).OpenCreate();
+
+        // 1) one letter surrounded by spaces
+        form.FillAndSubmit(" Я ", "+380991112200", "");
+        WaitText("owner-fullname-error", "ПІБ має містити від 2 до 100 символів.");
+        WaitUrlContains("/Owners/Create");
+        Assert.False(IsPresent("flash-success"), "Власник з ПІБ з одного символу не повинен зберігатися");
+        Assert.False(IsPresent("owner-phone-error"));
+        Assert.Equal("+380991112200", ValueOf("owner-phone"));
+
+        // 2) exactly two letters once trimmed
+        form.FillAndSubmit("  Ян  ", "+380991112200", "");
+        WaitUrlContains("/Owners/Details/");
+        WaitText("flash-success", "Власника «Ян» додано.");
+        WaitText("owner-info-name", "Ян");
+        WaitText("owner-info-phone", "+380991112200");
+
+        // 3) only one owner with this phone was saved
+        var list = new OwnersListPage(Ctx);
+        list.GoTo("nav-owners");
+        WaitRowCount(OwnersListPage.Table, 5);
+        list.Search("+380991112200");
+        WaitRowCount(OwnersListPage.Table, 1);
+        Assert.StartsWith("Ян +380991112200", list.RowTexts(OwnersListPage.Table)[0]);
+        Pass();
+    }
 }
