@@ -114,63 +114,72 @@ public abstract class WebHelpers
     /// <summary>No waiting: call only after the page is confirmed loaded.</summary>
     public bool IsPresent(string testId) => Driver.FindElements(TestId(testId)).Count > 0;
 
-    /// <summary>Clicks an element that triggers navigation and waits for the old page to go stale and the new one to load.</summary>
+    /// <summary>Clicks an element that triggers navigation and waits until the browser shows a new document.</summary>
     public void ClickAndWaitReload(string testId) => ClickAndWaitReload(WaitVisible(testId));
 
     public void ClickAndWaitReload(IWebElement element)
     {
-        var oldRoot = Driver.FindElement(By.TagName("html"));
+        var token = MarkDocument();
         element.Click();
-        WaitStale(oldRoot);
-        WaitVisible("brand");
+        WaitNewDocument(token);
     }
 
     /// <summary>Clicks a button guarded by window.confirm(), accepts the dialog and waits for the reload.</summary>
     public void ClickConfirmAndWaitReload(string testId)
     {
-        var oldRoot = Driver.FindElement(By.TagName("html"));
+        var token = MarkDocument();
         WaitVisible(testId).Click();
         AcceptConfirm();
-        WaitStale(oldRoot);
-        WaitVisible("brand");
+        WaitNewDocument(token);
     }
 
     public void AcceptConfirm() => Wait.Until(d => d.SwitchTo().Alert()).Accept();
 
     public void Refresh()
     {
-        var oldRoot = Driver.FindElement(By.TagName("html"));
+        var token = MarkDocument();
         Driver.Navigate().Refresh();
-        WaitStale(oldRoot);
-        WaitVisible("brand");
+        WaitNewDocument(token);
     }
 
     public void Back()
     {
-        var oldRoot = Driver.FindElement(By.TagName("html"));
+        var token = MarkDocument();
         Driver.Navigate().Back();
-        WaitStale(oldRoot);
-        WaitVisible("brand");
+        WaitNewDocument(token);
     }
 
-    private void WaitStale(IWebElement element) =>
-        Wait.Until(d =>
+    /// <summary>Tags the current document with a unique token; a document loaded after navigation will not have it.</summary>
+    private string MarkDocument()
+    {
+        var token = Guid.NewGuid().ToString("N");
+        ((IJavaScriptExecutor)Driver).ExecuteScript(
+            "document.documentElement.setAttribute('data-page-token', arguments[0]);", token);
+        return token;
+    }
+
+    /// <summary>
+    /// Waits until the token is gone (the old document was replaced) and the new page shows the layout.
+    /// While the browser swaps documents, any driver call may fail (stale or detached node, script context
+    /// destroyed), so every WebDriverException during polling only means "not yet".
+    /// </summary>
+    private void WaitNewDocument(string token)
+    {
+        var reload = new WebDriverWait(Driver, Wait.Timeout);
+        reload.IgnoreExceptionTypes(typeof(WebDriverException));
+        try
         {
-            try
-            {
-                _ = element.Enabled;
-                return false;
-            }
-            catch (StaleElementReferenceException)
-            {
-                return true;
-            }
-            catch (WebDriverException ex) when (ex.Message.Contains("does not belong to the document"))
-            {
-                // chromedriver reports a node of the replaced document this way while navigation is in flight
-                return true;
-            }
-        });
+            reload.Until(d => d.FindElements(TestId("brand")).FirstOrDefault() is { Displayed: true }
+                              && ((IJavaScriptExecutor)d).ExecuteScript(
+                                  "return document.readyState !== 'loading' && " +
+                                  "document.documentElement.getAttribute('data-page-token') !== arguments[0];",
+                                  token) is true);
+        }
+        catch (WebDriverTimeoutException)
+        {
+            throw new Xunit.Sdk.XunitException($"Page did not reload within {Wait.Timeout.TotalSeconds} s. URL: {Driver.Url}");
+        }
+    }
 
     /// <summary>Data rows of a table (tbody tr), excluding the "*-empty" placeholder (on the row or inside it).</summary>
     public IReadOnlyList<IWebElement> Rows(string tableTestId)

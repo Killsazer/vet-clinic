@@ -119,10 +119,14 @@ public abstract class UiTestBase : WebHelpers, IDisposable
         // implicit waits stay at the driver default (0); only explicit WebDriverWait is used
         var driver = new ChromeDriver(service, options);
 
+        // an element found in one poll may be replaced by the next render; such a poll is simply repeated
+        var wait = new WebDriverWait(driver, TimeSpan.FromSeconds(10));
+        wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(StaleElementReferenceException));
+
         return new UiContext
         {
             Driver = driver,
-            Wait = new WebDriverWait(driver, TimeSpan.FromSeconds(10)),
+            Wait = wait,
             BaseUrl = fixture.BaseUrl,
             TimingsFile = PrepareTimingsFile(fixture)
         };
