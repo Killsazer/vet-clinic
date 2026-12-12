@@ -167,12 +167,13 @@ public abstract class WebHelpers
             }
         });
 
-    /// <summary>Data rows of a table (tbody tr), excluding the "*-empty" placeholder row.</summary>
+    /// <summary>Data rows of a table (tbody tr), excluding the "*-empty" placeholder (on the row or inside it).</summary>
     public IReadOnlyList<IWebElement> Rows(string tableTestId)
     {
         WaitVisible(tableTestId);
         return Driver.FindElements(By.CssSelector($"[data-testid='{tableTestId}'] tbody tr"))
-            .Where(r => !(r.GetDomAttribute("data-testid") ?? "").EndsWith("-empty"))
+            .Where(r => !(r.GetDomAttribute("data-testid") ?? "").EndsWith("-empty")
+                        && r.FindElements(By.CssSelector("[data-testid$='-empty']")).Count == 0)
             .ToList();
     }
 
