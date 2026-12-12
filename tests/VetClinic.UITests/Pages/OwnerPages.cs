@@ -1,0 +1,85 @@
+using VetClinic.UITests.Infrastructure;
+
+namespace VetClinic.UITests.Pages;
+
+public class OwnersListPage : PageBase
+{
+    public const string Table = "owners-table";
+
+    public OwnersListPage(UiContext ctx) : base(ctx)
+    {
+    }
+
+    public OwnersListPage OpenPage()
+    {
+        Open("/Owners");
+        WaitVisible("owner-search-input");
+        return this;
+    }
+
+    public void Search(string term)
+    {
+        Type("owner-search-input", term);
+        ClickAndWaitReload("owner-search-btn");
+    }
+
+    public string SearchValue => ValueOf("owner-search-input");
+
+    public void StartCreate() => ClickAndWaitReload("owner-create-link");
+}
+
+public class OwnerFormPage : PageBase
+{
+    public OwnerFormPage(UiContext ctx) : base(ctx)
+    {
+    }
+
+    public OwnerFormPage OpenCreate()
+    {
+        Open("/Owners/Create");
+        WaitVisible("owner-fullname");
+        return this;
+    }
+
+    public void Fill(string fullName, string phone, string email)
+    {
+        Type("owner-fullname", fullName);
+        Type("owner-phone", phone);
+        Type("owner-email", email);
+    }
+
+    public void Submit() => ClickAndWaitReload("owner-submit");
+
+    public void FillAndSubmit(string fullName, string phone, string email)
+    {
+        Fill(fullName, phone, email);
+        Submit();
+    }
+}
+
+public class OwnerDetailsPage : PageBase
+{
+    public OwnerDetailsPage(UiContext ctx) : base(ctx)
+    {
+    }
+
+    public OwnerDetailsPage OpenPage(int id)
+    {
+        Open($"/Owners/Details/{id}");
+        WaitVisible("owner-info-name");
+        return this;
+    }
+
+    public string Name => TextOf("owner-info-name");
+    public string Phone => TextOf("owner-info-phone");
+    public string CompletedVisits => TextOf("owner-completed-visits");
+    public bool HasLoyaltyBadge => IsPresent("owner-loyalty-badge");
+
+    public void AddPet() => ClickAndWaitReload("owner-add-pet-link");
+
+    public void OpenPet(int petId) =>
+        ClickAndWaitReload(Driver.FindElement(OpenQA.Selenium.By.CssSelector(
+            $"[data-testid='owner-pet-row-{petId}'] a")));
+
+    public void Delete() => ClickConfirmAndWaitReload("owner-delete-btn");
+}

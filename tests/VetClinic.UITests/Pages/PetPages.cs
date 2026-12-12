@@ -1,0 +1,79 @@
+using VetClinic.UITests.Infrastructure;
+
+namespace VetClinic.UITests.Pages;
+
+public class PetsListPage : PageBase
+{
+    public const string Table = "pets-table";
+
+    public PetsListPage(UiContext ctx) : base(ctx)
+    {
+    }
+
+    public PetsListPage OpenPage()
+    {
+        Open("/Pets");
+        WaitVisible("pet-filter-btn");
+        return this;
+    }
+
+    public void Filter(string search, string species, bool overdueOnly)
+    {
+        Type("pet-search-input", search);
+        Select("pet-species-filter", species);
+        SetChecked("pet-overdue-only", overdueOnly);
+        ClickAndWaitReload("pet-filter-btn");
+    }
+}
+
+public class PetFormPage : PageBase
+{
+    public PetFormPage(UiContext ctx) : base(ctx)
+    {
+    }
+
+    public void Fill(string name, string species, string birthDate, string weight)
+    {
+        Type("pet-name", name);
+        Select("pet-species", species);
+        Type("pet-birthdate", birthDate);
+        Type("pet-weight", weight);
+    }
+
+    public string OwnerText => SelectedText("pet-owner");
+
+    public void Submit() => ClickAndWaitReload("pet-submit");
+}
+
+public class PetDetailsPage : PageBase
+{
+    public PetDetailsPage(UiContext ctx) : base(ctx)
+    {
+    }
+
+    public PetDetailsPage OpenPage(int id)
+    {
+        Open($"/Pets/Details/{id}");
+        WaitVisible("pet-info-name");
+        return this;
+    }
+
+    public string Name => TextOf("pet-info-name");
+    public string Weight => TextOf("pet-info-weight");
+    public string ActiveCount => TextOf("pet-active-count");
+
+    public string VaccStatus(string type) => TextOf($"vacc-status-{type}");
+    public string VaccNext(string type) => TextOf($"vacc-next-{type}");
+    public string VaccLast(string type) => TextOf($"vacc-last-{type}");
+
+    public void RecordVaccination(string type, string date)
+    {
+        Select("vacc-type", type);
+        Type("vacc-date", date);
+        ClickAndWaitReload("vacc-submit");
+    }
+
+    public void Book() => ClickAndWaitReload("pet-book-link");
+
+    public void OpenOwner() => ClickAndWaitReload("pet-info-owner");
+}

@@ -1,0 +1,72 @@
+using VetClinic.UITests.Infrastructure;
+
+namespace VetClinic.UITests.Pages;
+
+public class SchedulePage : PageBase
+{
+    public const string Table = "schedule-table";
+
+    public SchedulePage(UiContext ctx) : base(ctx)
+    {
+    }
+
+    /// <summary>Goes through the side menu: Лікарі → schedule link of the vet.</summary>
+    public SchedulePage OpenViaMenu(int vetId)
+    {
+        GoTo("nav-vets");
+        WaitVisible("vets-table");
+        ClickAndWaitReload($"vet-schedule-{vetId}");
+        WaitVisible("schedule-title");
+        return this;
+    }
+
+    public void ShowDate(string date)
+    {
+        Type("schedule-date", date);
+        ClickAndWaitReload("schedule-go");
+        WaitVisible("schedule-title");
+    }
+
+    public void NextDay()
+    {
+        ClickAndWaitReload("schedule-next");
+        WaitVisible("schedule-title");
+    }
+
+    public string Title => TextOf("schedule-title");
+    public string Load => TextOf("schedule-load");
+    public string RowText(int apptId) => TextOf($"schedule-row-{apptId}");
+    public string Status(int apptId) => TextOf($"appt-status-{apptId}");
+
+    public bool HasActions(int apptId) =>
+        IsPresent($"appt-complete-{apptId}") || IsPresent($"appt-cancel-{apptId}") || IsPresent($"appt-noshow-{apptId}");
+
+    public void Complete(int apptId) => ClickAndWaitReload($"appt-complete-{apptId}");
+    public void Cancel(int apptId) => ClickAndWaitReload($"appt-cancel-{apptId}");
+}
+
+public class DosagePage : PageBase
+{
+    public DosagePage(UiContext ctx) : base(ctx)
+    {
+    }
+
+    public DosagePage OpenPage()
+    {
+        Open("/Dosage");
+        WaitVisible("dose-submit");
+        return this;
+    }
+
+    public void Calculate(int medicationId, string speciesLabel, string weight)
+    {
+        Select("dose-medication", medicationId.ToString());
+        SelectText("dose-species", speciesLabel);
+        Type("dose-weight", weight);
+        ClickAndWaitReload("dose-submit");
+    }
+
+    public string Result => TextOf("dose-result");
+    public string Raw => TextOf("dose-raw");
+    public string AdjustNote => TextOf("dose-adjust-note");
+}
