@@ -7,9 +7,16 @@ public class OwnerFormViewModel
 {
     public int Id { get; set; }
 
+    private string? _fullName;
+
+    // trimmed on binding, so the length rule checks the name that will actually be stored
     [Required(ErrorMessage = "Вкажіть ПІБ власника.")]
     [StringLength(100, MinimumLength = 2, ErrorMessage = "ПІБ має містити від 2 до 100 символів.")]
-    public string? FullName { get; set; }
+    public string? FullName
+    {
+        get => _fullName;
+        set => _fullName = value?.Trim();
+    }
 
     [Required(ErrorMessage = "Вкажіть номер телефону.")]
     [RegularExpression(@"^\+380\d{9}$", ErrorMessage = "Телефон має бути у форматі +380XXXXXXXXX.")]
