@@ -1,0 +1,26 @@
+## .NET build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+
+## IDE
+.vs/
+.idea/
+.vscode/
+
+## Local databases
+*.db
+*.db-shm
+*.db-wal
+
+## Test output
+TestResults/
+screenshots/
+*.trx
+coverage*.xml
+
+## OS
+.DS_Store
