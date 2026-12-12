@@ -9,7 +9,7 @@ using static VetClinic.UnitTests.TestData.TestData;
 namespace VetClinic.UnitTests.Services;
 
 /// <summary>
-/// R3–R4 — pets: birth date range, no deletion while scheduled appointments exist.
+/// R3–R4 — тварини: допустима дата народження, заборона видалення тварини із запланованими прийомами.
 /// </summary>
 public class PetServiceTests
 {
@@ -40,7 +40,7 @@ public class PetServiceTests
     [Theory]
     [InlineData("2027-03-01")]
     [InlineData("1997-03-01")]
-    public async Task PetService_CreateAsync_BirthDateAtAllowedLimits_AddsPet(string birthDate)
+    public async Task CreateAsync_BirthDateAtAllowedLimits_AddsPet(string birthDate)
     {
         // Arrange
         var sut = CreateSut();
@@ -60,7 +60,7 @@ public class PetServiceTests
     [Theory]
     [InlineData("2027-03-02", "PET_BIRTHDATE_FUTURE")]
     [InlineData("1997-02-28", "PET_BIRTHDATE_TOO_OLD")]
-    public async Task PetService_CreateAsync_BirthDateOutOfRange_ThrowsAndDoesNotAdd(string birthDate, string expectedCode)
+    public async Task CreateAsync_BirthDateOutOfRange_ThrowsAndDoesNotAdd(string birthDate, string expectedCode)
     {
         // Arrange
         var sut = CreateSut();
@@ -80,7 +80,7 @@ public class PetServiceTests
     /// «Неможливо видалити тварину із запланованими прийомами.», видалення не виконується.
     /// </summary>
     [Fact]
-    public async Task PetService_DeleteAsync_PetWithScheduledAppointment_ThrowsAndDoesNotDelete()
+    public async Task DeleteAsync_PetWithScheduledAppointment_ThrowsAndDoesNotDelete()
     {
         // Arrange
         _appointments.Setup(r => r.GetByPetAsync(PetId)).ReturnsAsync(new List<Appointment>
@@ -100,10 +100,10 @@ public class PetServiceTests
     }
 
     /// <summary>
-    /// UT-54. Тварину лише із завершеними, скасованими й пропущеними прийомами видаляється рівно один раз.
+    /// UT-54. Тварина лише із завершеними, скасованими й пропущеними прийомами видаляється рівно один раз.
     /// </summary>
     [Fact]
-    public async Task PetService_DeleteAsync_OnlyFinishedAppointments_DeletesOnce()
+    public async Task DeleteAsync_OnlyFinishedAppointments_DeletesOnce()
     {
         // Arrange
         _appointments.Setup(r => r.GetByPetAsync(PetId)).ReturnsAsync(new List<Appointment>
@@ -121,13 +121,13 @@ public class PetServiceTests
         _pets.Verify(r => r.DeleteAsync(It.Is<Pet>(p => p.Id == PetId)), Times.Once);
     }
 
-    // ---------- additional cases (UT-56+) ----------
+    // ---------- додаткові випадки (UT-56+) ----------
 
     /// <summary>
     /// UT-79. Запланований прийом у минулому теж блокує видалення (правило R4 — Scheduled будь-якої дати).
     /// </summary>
     [Fact]
-    public async Task PetService_DeleteAsync_ScheduledInPast_StillBlocksDeletion()
+    public async Task DeleteAsync_ScheduledInPast_StillBlocksDeletion()
     {
         // Arrange
         _appointments.Setup(r => r.GetByPetAsync(PetId)).ReturnsAsync(new List<Appointment>
@@ -149,7 +149,7 @@ public class PetServiceTests
     /// UT-80. Видалення неіснуючої тварини: NotFoundException «Тварину не знайдено.», прийоми не запитуються.
     /// </summary>
     [Fact]
-    public async Task PetService_DeleteAsync_UnknownPet_ThrowsNotFoundWithoutAppointmentQuery()
+    public async Task DeleteAsync_UnknownPet_ThrowsNotFoundWithoutAppointmentQuery()
     {
         // Arrange
         _pets.Setup(r => r.GetByIdAsync(99)).ReturnsAsync((Pet?)null);
@@ -169,7 +169,7 @@ public class PetServiceTests
     /// (від чого далі залежать доза і графік щеплень) та оновлює його рівно один раз.
     /// </summary>
     [Fact]
-    public async Task PetService_UpdateAsync_ChangedAttributes_CopiedToStoredPet()
+    public async Task UpdateAsync_ChangedAttributes_CopiedToStoredPet()
     {
         // Arrange
         var stored = Dog();
@@ -199,7 +199,7 @@ public class PetServiceTests
     /// PET_BIRTHDATE_FUTURE, GetByIdAsync і UpdateAsync не викликаються.
     /// </summary>
     [Fact]
-    public async Task PetService_UpdateAsync_FutureBirthDate_ThrowsBeforeRepositoryLookup()
+    public async Task UpdateAsync_FutureBirthDate_ThrowsBeforeRepositoryLookup()
     {
         // Arrange
         var sut = CreateSut();

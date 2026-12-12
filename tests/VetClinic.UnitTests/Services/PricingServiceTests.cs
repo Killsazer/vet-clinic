@@ -4,7 +4,7 @@ using VetClinic.Web.Services;
 namespace VetClinic.UnitTests.Services;
 
 /// <summary>
-/// F5 — appointment price. PricingService has no dependencies, so the real class is tested directly.
+/// F5 — розрахунок вартості прийому. PricingService не має залежностей, тому тестується справжній клас.
 /// </summary>
 public class PricingServiceTests
 {
@@ -65,7 +65,6 @@ public class PricingServiceTests
 
         // Assert
         Assert.Equal(450m, result.Total);
-        Assert.NotEqual(500m, result.Total);
         Assert.True(result.Discount > 0);
     }
 

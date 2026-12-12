@@ -8,7 +8,7 @@ using static VetClinic.UnitTests.TestData.TestData;
 namespace VetClinic.UnitTests.Services;
 
 /// <summary>
-/// R1–R2 — owners: unique phone, no deletion while pets are attached.
+/// R1–R2 — власники: унікальний телефон, заборона видалення власника з тваринами.
 /// </summary>
 public class OwnerServiceTests
 {
@@ -27,7 +27,7 @@ public class OwnerServiceTests
     /// і нічого не додається.
     /// </summary>
     [Fact]
-    public async Task OwnerService_CreateAsync_DuplicatePhone_ThrowsAndDoesNotAdd()
+    public async Task CreateAsync_DuplicatePhone_ThrowsAndDoesNotAdd()
     {
         // Arrange
         _owners.Setup(r => r.GetByPhoneAsync(Phone)).ReturnsAsync(NewOwner(id: 7));
@@ -48,7 +48,7 @@ public class OwnerServiceTests
     /// «Неможливо видалити власника, за яким закріплені тварини.».
     /// </summary>
     [Fact]
-    public async Task OwnerService_DeleteAsync_OwnerWithPets_Throws()
+    public async Task DeleteAsync_OwnerWithPets_Throws()
     {
         // Arrange
         var owner = NewOwner();
@@ -65,13 +65,13 @@ public class OwnerServiceTests
         _owners.Verify(r => r.DeleteAsync(It.IsAny<Owner>()), Times.Never);
     }
 
-    // ---------- additional cases (UT-56+) ----------
+    // ---------- додаткові випадки (UT-56+) ----------
 
     /// <summary>
     /// UT-75. Створення власника з унікальним телефоном: власник додається рівно один раз і повертається той самий об'єкт.
     /// </summary>
     [Fact]
-    public async Task OwnerService_CreateAsync_UniquePhone_AddsOnce()
+    public async Task CreateAsync_UniquePhone_AddsOnce()
     {
         // Arrange
         _owners.Setup(r => r.GetByPhoneAsync(Phone)).ReturnsAsync((Owner?)null);
@@ -91,7 +91,7 @@ public class OwnerServiceTests
     /// в збережений об'єкт, оновлення виконується рівно один раз.
     /// </summary>
     [Fact]
-    public async Task OwnerService_UpdateAsync_KeepsOwnPhone_CopiesFieldsToStoredOwner()
+    public async Task UpdateAsync_KeepsOwnPhone_CopiesFieldsToStoredOwner()
     {
         // Arrange
         var stored = NewOwner();
@@ -115,7 +115,7 @@ public class OwnerServiceTests
     /// «Власник з таким номером телефону вже існує.», збережений об'єкт не змінюється.
     /// </summary>
     [Fact]
-    public async Task OwnerService_UpdateAsync_PhoneOfAnotherOwner_ThrowsAndKeepsStored()
+    public async Task UpdateAsync_PhoneOfAnotherOwner_ThrowsAndKeepsStored()
     {
         // Arrange
         var stored = NewOwner();
@@ -135,26 +135,39 @@ public class OwnerServiceTests
     }
 
     /// <summary>
-    /// UT-78. Власника без тварин видаляється рівно один раз; неіснуючий власник — NotFoundException «Власника не знайдено.».
+    /// UT-78. Власник без тварин видаляється рівно один раз — саме той об'єкт, що повернув репозиторій.
     /// </summary>
     [Fact]
-    public async Task OwnerService_DeleteAsync_OwnerWithoutPets_DeletesOnceAndUnknownThrows()
+    public async Task DeleteAsync_OwnerWithoutPets_DeletesOnce()
     {
         // Arrange
         var owner = NewOwner();
         _owners.Setup(r => r.GetByIdAsync(OwnerId)).ReturnsAsync(owner);
-        _owners.Setup(r => r.GetByIdAsync(99)).ReturnsAsync((Owner?)null);
         var sut = CreateSut();
 
         // Act
         await sut.DeleteAsync(OwnerId);
-        Func<Task> deleteUnknown = () => sut.DeleteAsync(99);
 
         // Assert
-        Assert.Empty(owner.Pets);
         _owners.Verify(r => r.DeleteAsync(owner), Times.Once);
-        var ex = await Assert.ThrowsAsync<NotFoundException>(deleteUnknown);
+    }
+
+    /// <summary>
+    /// UT-94. Видалення неіснуючого власника: NotFoundException «Власника не знайдено.», видалення не виконується.
+    /// </summary>
+    [Fact]
+    public async Task DeleteAsync_UnknownOwner_ThrowsNotFound()
+    {
+        // Arrange
+        _owners.Setup(r => r.GetByIdAsync(99)).ReturnsAsync((Owner?)null);
+        var sut = CreateSut();
+
+        // Act
+        Func<Task> act = () => sut.DeleteAsync(99);
+
+        // Assert
+        var ex = await Assert.ThrowsAsync<NotFoundException>(act);
         Assert.Equal("Власника не знайдено.", ex.Message);
-        _owners.Verify(r => r.DeleteAsync(It.IsAny<Owner>()), Times.Once);
+        _owners.Verify(r => r.DeleteAsync(It.IsAny<Owner>()), Times.Never);
     }
 }

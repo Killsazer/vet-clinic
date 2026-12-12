@@ -9,7 +9,7 @@ using static VetClinic.UnitTests.TestData.TestData;
 namespace VetClinic.UnitTests.Services;
 
 /// <summary>
-/// F7 — vaccination schedule.
+/// F7 — графік щеплень.
 /// </summary>
 public class VaccinationServiceTests
 {
@@ -30,24 +30,25 @@ public class VaccinationServiceTests
 
     private VaccinationService CreateSut() => new(_vaccinations.Object, _pets.Object, _time);
 
+    private static DateOnly Day(string value) => DateOnly.FromDateTime(At(value));
+
     /// <summary>
     /// UT-39. Межа віку для комплексної вакцини: у віці 364 дні наступна дата — через 28 днів (серія),
     /// у віці 365 днів — через 365 днів (щорічна).
     /// </summary>
     [Theory]
-    [InlineData(364, 28)]
-    [InlineData(365, 365)]
-    public void CalculateNextDueDate_ComplexAgeBoundary_ReturnsSeriesOrAnnualDate(int ageDays, int expectedInterval)
+    [InlineData("2022-05-31", "2022-06-28")] // вік 364 дні
+    [InlineData("2022-06-01", "2023-06-01")] // вік 365 днів
+    public void CalculateNextDueDate_ComplexAgeBoundary_ReturnsSeriesOrAnnualDate(string vaccinatedOn, string expected)
     {
         // Arrange
         var sut = CreateSut();
-        var vaccinatedOn = DogBirth.AddDays(ageDays);
 
         // Act
-        var result = sut.CalculateNextDueDate(Species.Dog, VaccineType.Complex, DogBirth, vaccinatedOn);
+        var result = sut.CalculateNextDueDate(Species.Dog, VaccineType.Complex, DogBirth, Day(vaccinatedOn));
 
         // Assert
-        Assert.Equal(vaccinatedOn.AddDays(expectedInterval), result);
+        Assert.Equal(Day(expected), result);
     }
 
     /// <summary>
@@ -55,17 +56,17 @@ public class VaccinationServiceTests
     /// не може бути щеплена — код VACCINE_TOO_YOUNG.
     /// </summary>
     [Theory]
-    [InlineData(Species.Dog, VaccineType.Rabies, 83)]
-    [InlineData(Species.Cat, VaccineType.Complex, 41)]
-    [InlineData(Species.Rabbit, VaccineType.Rhd, 69)]
-    public void CalculateNextDueDate_BelowMinimumAge_Throws(Species species, VaccineType type, int ageDays)
+    [InlineData(Species.Dog, VaccineType.Rabies, "2026-08-23")]   // 83 дні
+    [InlineData(Species.Cat, VaccineType.Complex, "2026-07-12")]  // 41 день
+    [InlineData(Species.Rabbit, VaccineType.Rhd, "2026-08-09")]   // 69 днів
+    public void CalculateNextDueDate_BelowMinimumAge_Throws(Species species, VaccineType type, string vaccinatedOn)
     {
         // Arrange
         var sut = CreateSut();
         var birth = new DateOnly(2026, 6, 1);
 
         // Act
-        Action act = () => sut.CalculateNextDueDate(species, type, birth, birth.AddDays(ageDays));
+        Action act = () => sut.CalculateNextDueDate(species, type, birth, Day(vaccinatedOn));
 
         // Assert
         var ex = Assert.Throws<BusinessRuleException>(act);
@@ -77,21 +78,20 @@ public class VaccinationServiceTests
     /// через 365, 28 і 180 днів відповідно.
     /// </summary>
     [Theory]
-    [InlineData(Species.Dog, VaccineType.Rabies, 84, 365)]
-    [InlineData(Species.Cat, VaccineType.Complex, 42, 28)]
-    [InlineData(Species.Rabbit, VaccineType.Rhd, 70, 180)]
-    public void CalculateNextDueDate_ExactlyMinimumAge_ReturnsDate(Species species, VaccineType type, int ageDays, int interval)
+    [InlineData(Species.Dog, VaccineType.Rabies, "2026-08-24", "2027-08-24")]   // 84 дні, +365
+    [InlineData(Species.Cat, VaccineType.Complex, "2026-07-13", "2026-08-10")]  // 42 дні, +28
+    [InlineData(Species.Rabbit, VaccineType.Rhd, "2026-08-10", "2027-02-06")]   // 70 днів, +180
+    public void CalculateNextDueDate_ExactlyMinimumAge_ReturnsDate(Species species, VaccineType type, string vaccinatedOn, string expected)
     {
         // Arrange
         var sut = CreateSut();
         var birth = new DateOnly(2026, 6, 1);
-        var vaccinatedOn = birth.AddDays(ageDays);
 
         // Act
-        var result = sut.CalculateNextDueDate(species, type, birth, vaccinatedOn);
+        var result = sut.CalculateNextDueDate(species, type, birth, Day(vaccinatedOn));
 
         // Assert
-        Assert.Equal(vaccinatedOn.AddDays(interval), result);
+        Assert.Equal(Day(expected), result);
     }
 
     /// <summary>
@@ -175,7 +175,9 @@ public class VaccinationServiceTests
 
         // Assert
         Assert.NotNull(result);
-        _vaccinations.Verify(r => r.AddAsync(It.Is<Vaccination>(v => v.NextDueOn == expected)), Times.Once);
+        _vaccinations.Verify(r => r.AddAsync(It.Is<Vaccination>(v =>
+            v.PetId == PetId && v.Type == VaccineType.Rabies &&
+            v.VaccinatedOn == Today && v.NextDueOn == expected)), Times.Once);
     }
 
     /// <summary>
@@ -196,7 +198,7 @@ public class VaccinationServiceTests
         _vaccinations.Verify(r => r.AddAsync(It.IsAny<Vaccination>()), Times.Never);
     }
 
-    // ---------- additional cases (UT-56+) ----------
+    // ---------- додаткові випадки (UT-56+) ----------
 
     /// <summary>
     /// UT-70. Повідомлення про замалий вік містить мінімальний вік саме цієї вакцини:
@@ -306,5 +308,101 @@ public class VaccinationServiceTests
         // Assert
         Assert.Equal(2, result);
         _pets.Verify(r => r.GetByIdAsync(It.IsAny<int>()), Times.Never);
+    }
+
+    /// <summary>
+    /// UT-90. Щеплення минулою датою (01.12.2026) зберігається саме з цією датою, а не сьогоднішньою;
+    /// наступна дата комплексної вакцини для дорослої собаки — через 365 днів (01.12.2027), її ж повертає метод.
+    /// </summary>
+    [Fact]
+    public async Task RecordAsync_PastDate_StoresGivenDateAndComputedNextDue()
+    {
+        // Arrange
+        var sut = CreateSut();
+        var vaccinatedOn = new DateOnly(2026, 12, 1);
+
+        // Act
+        var result = await sut.RecordAsync(PetId, VaccineType.Complex, vaccinatedOn);
+
+        // Assert
+        Assert.Equal(vaccinatedOn, result.VaccinatedOn);
+        Assert.Equal(new DateOnly(2027, 12, 1), result.NextDueOn);
+        _vaccinations.Verify(r => r.AddAsync(It.Is<Vaccination>(v =>
+            v.PetId == PetId && v.Type == VaccineType.Complex && v.VaccinatedOn == vaccinatedOn)), Times.Once);
+    }
+
+    /// <summary>
+    /// UT-91. Набір тварин із простроченими щепленнями визначається за останнім щепленням кожного типу:
+    /// собака, у якої старе протерміноване щеплення перекрите новим, не потрапляє; кролик із протермінованим ГХВК — так.
+    /// </summary>
+    [Fact]
+    public async Task GetPetIdsWithOverdueAsync_SupersededOverdue_ReturnsOnlyPetsOverdueByLatestShot()
+    {
+        // Arrange
+        _vaccinations.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Vaccination>
+        {
+            Vaccination(PetId, VaccineType.Rabies, new DateOnly(2025, 1, 10), new DateOnly(2026, 1, 10)),
+            Vaccination(PetId, VaccineType.Rabies, new DateOnly(2026, 12, 1), new DateOnly(2027, 12, 1)),
+            Vaccination(RabbitId, VaccineType.Rhd, new DateOnly(2026, 7, 5), new DateOnly(2027, 1, 1))
+        });
+        var sut = CreateSut();
+
+        // Act
+        var result = await sut.GetPetIdsWithOverdueAsync();
+
+        // Assert
+        Assert.Contains(RabbitId, result);
+        Assert.DoesNotContain(PetId, result);
+        Assert.Single(result);
+    }
+
+    /// <summary>
+    /// UT-92. Пошук із фільтром «прострочені щеплення» лишає з результату репозиторію лише тварин із простроченим
+    /// щепленням; щеплення читаються одним загальним запитом (не менше одного і не більше двох звернень, а не по одному на тварину).
+    /// </summary>
+    [Fact]
+    public async Task SearchPetsAsync_OverdueOnly_FiltersRepositoryResult()
+    {
+        // Arrange
+        var dog = Dog();
+        var rabbit = Rabbit();
+        var cat = new Pet { Id = 52, Name = "Мурка", Species = Species.Cat, BirthDate = new DateOnly(2022, 5, 10), OwnerId = OwnerId };
+        _pets.Setup(r => r.SearchAsync(null, null)).ReturnsAsync(new List<Pet> { dog, rabbit, cat });
+        _vaccinations.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Vaccination>
+        {
+            Vaccination(PetId, VaccineType.Rabies, new DateOnly(2026, 6, 1), new DateOnly(2027, 6, 1)),
+            Vaccination(RabbitId, VaccineType.Rhd, new DateOnly(2026, 9, 1), new DateOnly(2027, 2, 28))
+        });
+        var sut = CreateSut();
+
+        // Act
+        var result = await sut.SearchPetsAsync(null, null, overdueOnly: true);
+
+        // Assert
+        Assert.Equal(new[] { RabbitId }, result.Select(p => p.Id).ToArray());
+        _vaccinations.Verify(r => r.GetAllAsync(), Times.AtLeastOnce);
+        _vaccinations.Verify(r => r.GetAllAsync(), Times.AtMost(2));
+        _vaccinations.Verify(r => r.GetByPetAsync(It.IsAny<int>()), Times.Never);
+    }
+
+    /// <summary>
+    /// UT-93. Пошук без фільтра «прострочені» повертає результат репозиторію без змін (за терміном і видом),
+    /// щеплення взагалі не читаються.
+    /// </summary>
+    [Fact]
+    public async Task SearchPetsAsync_WithoutOverdueFilter_ReturnsRepositoryResultUnchanged()
+    {
+        // Arrange
+        var found = new List<Pet> { Dog() };
+        _pets.Setup(r => r.SearchAsync("Боб", Species.Dog)).ReturnsAsync(found);
+        var sut = CreateSut();
+
+        // Act
+        var result = await sut.SearchPetsAsync("Боб", Species.Dog, overdueOnly: false);
+
+        // Assert
+        Assert.Equal(found, result);
+        _pets.Verify(r => r.SearchAsync("Боб", Species.Dog), Times.Once);
+        _vaccinations.Verify(r => r.GetAllAsync(), Times.Never);
     }
 }

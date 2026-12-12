@@ -8,7 +8,7 @@ using static VetClinic.UnitTests.TestData.TestData;
 namespace VetClinic.UnitTests.Services;
 
 /// <summary>
-/// F6 — dose calculator.
+/// F6 — калькулятор дози препарату за вагою.
 /// </summary>
 public class DosageServiceTests
 {
@@ -119,26 +119,30 @@ public class DosageServiceTests
     }
 
     /// <summary>
-    /// UT-36. Межі ваги включно (0,1 і 100,0 кг) приймаються, а доза лежить у межах мін–макс препарату.
+    /// UT-36. Межі ваги включно приймаються: 0,1 кг (розрахунково 1 мг) піднімається до мінімуму 25 мг,
+    /// 100,0 кг (1000 мг) обмежується максимумом 500 мг; відповідні прапорці встановлені.
     /// </summary>
     [Theory]
-    [InlineData(0.1)]
-    [InlineData(100.0)]
-    public async Task CalculateDoseAsync_WeightAtRangeLimits_Succeeds(double weight)
+    [InlineData(0.1, 1.0, 25.0, true, false)]
+    [InlineData(100.0, 1000.0, 500.0, false, true)]
+    public async Task CalculateDoseAsync_WeightAtRangeLimits_Succeeds(
+        double weight, double expectedRaw, double expectedDose, bool toMin, bool toMax)
     {
         // Arrange
         var sut = CreateSut();
-        var medication = Amoxicillin();
 
         // Act
         var result = await sut.CalculateDoseAsync(1, (decimal)weight, Species.Dog);
 
         // Assert
-        Assert.True(result.DoseMg >= medication.MinDoseMg && result.DoseMg <= medication.MaxDoseMg);
+        Assert.Equal((decimal)expectedRaw, result.RawDoseMg);
+        Assert.Equal((decimal)expectedDose, result.DoseMg);
+        Assert.True(result.AdjustedToMin == toMin && result.AdjustedToMax == toMax);
     }
 
     /// <summary>
-    /// UT-37. Карпрофен не призначений для котів — виняток MEDICATION_SPECIES_NOT_ALLOWED з назвою препарату в повідомленні.
+    /// UT-37. Карпрофен призначений лише для собак — для кролика виняток MEDICATION_SPECIES_NOT_ALLOWED
+    /// з назвою препарату в повідомленні.
     /// </summary>
     [Fact]
     public async Task CalculateDoseAsync_SpeciesNotAllowed_Throws()
@@ -147,10 +151,11 @@ public class DosageServiceTests
         var sut = CreateSut();
 
         // Act
-        Func<Task> act = () => sut.CalculateDoseAsync(2, 4.0m, Species.Cat);
+        Func<Task> act = () => sut.CalculateDoseAsync(2, 2.0m, Species.Rabbit);
 
         // Assert
         var ex = await Assert.ThrowsAsync<BusinessRuleException>(act);
+        Assert.Equal("MEDICATION_SPECIES_NOT_ALLOWED", ex.Code);
         Assert.Contains("Карпрофен", ex.Message);
     }
 
@@ -191,7 +196,7 @@ public class DosageServiceTests
         Assert.False(result.AdjustedToMin);
     }
 
-    // ---------- additional cases (UT-56+) ----------
+    // ---------- додаткові випадки (UT-56+) ----------
 
     /// <summary>
     /// UT-68. Повідомлення про недозволений вид містить і препарат, і вид українською:
