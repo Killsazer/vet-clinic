@@ -71,7 +71,8 @@ public partial class AppointmentServiceTests
 
     /// <summary>
     /// UT-22. Межа завершення: рівно в момент початку (08:00) прийом можна завершити; фінальна ціна (777,00)
-    /// береться з сервісу ціноутворення, кількість завершених візитів власника запитується рівно один раз.
+    /// береться з сервісу ціноутворення, кількість завершених візитів власника запитується рівно один раз,
+    /// а завершений запис зберігається рівно один раз.
     /// </summary>
     [Fact]
     public async Task CompleteAsync_AtStartTime_SetsCompletedAndPriceFromPricingService()
@@ -92,6 +93,8 @@ public partial class AppointmentServiceTests
         Assert.Equal(777.00m, result.FinalPrice);
         _pricing.Verify(p => p.CalculatePrice(AppointmentType.Consultation, 30, false, 0), Times.Once);
         _appointments.Verify(r => r.CountCompletedForOwnerAsync(It.IsAny<int>()), Times.Exactly(1));
+        _appointments.Verify(r => r.UpdateAsync(It.Is<Appointment>(a =>
+            a.Status == AppointmentStatus.Completed && a.FinalPrice == 777.00m)), Times.Once);
     }
 
     /// <summary>
@@ -155,7 +158,7 @@ public partial class AppointmentServiceTests
         _appointments.Verify(r => r.UpdateAsync(It.IsAny<Appointment>()), Times.Never);
     }
 
-    // ---------- additional cases (UT-56+) ----------
+    // ---------- додаткові випадки (UT-56+) ----------
 
     /// <summary>
     /// UT-61. Скасування вже завершеного запису: точний текст «Неможливо змінити статус «Завершено» на «Скасовано».»,
@@ -208,31 +211,96 @@ public partial class AppointmentServiceTests
     }
 
     /// <summary>
-    /// UT-63. Завершення фіксує кількість завершених візитів власника до цього (4) у CompletedVisitsBefore,
-    /// а GetFinalBreakdown перераховує розбивку саме з цим значенням; для незавершеного запису розбивка — null.
+    /// UT-63. Завершення для постійного клієнта фіксує кількість завершених візитів власника до цього (4)
+    /// у CompletedVisitsBefore; фінальна ціна перераховується (450,00), а не копіюється з орієнтовної (500,00).
     /// </summary>
     [Fact]
-    public async Task CompleteAsync_LoyalOwner_StoresVisitCountUsedForFinalBreakdown()
+    public async Task CompleteAsync_LoyalOwner_StoresVisitCountAndRecalculatedPrice()
     {
         // Arrange
-        SetupAppointment(Appointment(200, At("2027-03-01T07:30")));
-        var scheduled = Appointment(201, At("2027-03-02T10:00"));
+        var appointment = Appointment(200, At("2027-03-01T07:30"));
+        SetupAppointment(appointment);
         _appointments.Setup(r => r.CountCompletedForOwnerAsync(OwnerId)).ReturnsAsync(4);
+        _pricing.Setup(p => p.CalculatePrice(AppointmentType.Consultation, 30, false, 4))
+            .Returns(new PriceBreakdown(500m, 0m, 0m, 500m, 50m, 450m));
+        var sut = CreateSut();
+
+        // Act
+        var result = await sut.CompleteAsync(200);
+
+        // Assert
+        Assert.Equal(4, result.CompletedVisitsBefore);
+        Assert.NotEqual(result.EstimatedPrice, result.FinalPrice);
+        _appointments.Verify(r => r.UpdateAsync(It.Is<Appointment>(a =>
+            a.CompletedVisitsBefore == 4 && a.FinalPrice == 450m)), Times.Once);
+    }
+
+    /// <summary>
+    /// UT-87. Розбивка завершеного запису будується зі збереженої кількості візитів (CompletedVisitsBefore = 4),
+    /// без звернення до репозиторію за поточною кількістю.
+    /// </summary>
+    [Fact]
+    public void GetFinalBreakdown_CompletedAppointment_UsesStoredVisitCount()
+    {
+        // Arrange
+        var completed = Appointment(200, At("2027-02-20T10:00"), AppointmentStatus.Completed);
+        completed.CompletedVisitsBefore = 4;
+        completed.FinalPrice = 450m;
         var loyalPrice = new PriceBreakdown(500m, 0m, 0m, 500m, 50m, 450m);
         _pricing.Setup(p => p.CalculatePrice(AppointmentType.Consultation, 30, false, 4)).Returns(loyalPrice);
         var sut = CreateSut();
 
         // Act
-        var completed = await sut.CompleteAsync(200);
-        _appointments.Setup(r => r.CountCompletedForOwnerAsync(OwnerId)).ReturnsAsync(5);
-        var breakdown = sut.GetFinalBreakdown(completed);
-        var notCompleted = sut.GetFinalBreakdown(scheduled);
+        var result = sut.GetFinalBreakdown(completed);
 
         // Assert
-        Assert.Equal(4, completed.CompletedVisitsBefore);
-        Assert.Equal(450m, completed.FinalPrice);
-        Assert.Equal(loyalPrice, breakdown);
-        Assert.Null(notCompleted);
-        _pricing.Verify(p => p.CalculatePrice(AppointmentType.Consultation, 30, false, 4), Times.Exactly(2));
+        Assert.Equal(loyalPrice, result);
+        _pricing.Verify(p => p.CalculatePrice(AppointmentType.Consultation, 30, false, 4), Times.Once);
+        _appointments.Verify(r => r.CountCompletedForOwnerAsync(It.IsAny<int>()), Times.Never);
+    }
+
+    /// <summary>
+    /// UT-88. Для незавершеного (запланованого) запису фінальної розбивки немає — повертається null,
+    /// сервіс ціноутворення не викликається.
+    /// </summary>
+    [Fact]
+    public void GetFinalBreakdown_ScheduledAppointment_ReturnsNull()
+    {
+        // Arrange
+        var scheduled = Appointment(201, At("2027-03-02T10:00"));
+        var sut = CreateSut();
+
+        // Act
+        var result = sut.GetFinalBreakdown(scheduled);
+
+        // Assert
+        Assert.Null(result);
+        _pricing.Verify(p => p.CalculatePrice(It.IsAny<AppointmentType>(), It.IsAny<int>(),
+            It.IsAny<bool>(), It.IsAny<int>()), Times.Never);
+    }
+
+    /// <summary>
+    /// UT-89. Позначити неявку можна лише для запланованого запису: із завершеного, скасованого чи вже «Неявка»
+    /// (навіть через годину після початку) — INVALID_STATUS_TRANSITION, статус не змінюється, збереження немає.
+    /// </summary>
+    [Theory]
+    [InlineData(AppointmentStatus.Completed)]
+    [InlineData(AppointmentStatus.Cancelled)]
+    [InlineData(AppointmentStatus.NoShow)]
+    public async Task MarkNoShowAsync_FromFinalStatus_ThrowsInvalidTransition(AppointmentStatus status)
+    {
+        // Arrange
+        var appointment = Appointment(200, At("2027-03-01T07:00"), status);
+        SetupAppointment(appointment);
+        var sut = CreateSut();
+
+        // Act
+        Func<Task> act = () => sut.MarkNoShowAsync(200);
+
+        // Assert
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(act);
+        Assert.Equal("INVALID_STATUS_TRANSITION", ex.Code);
+        Assert.Equal(status, appointment.Status);
+        _appointments.Verify(r => r.UpdateAsync(It.IsAny<Appointment>()), Times.Never);
     }
 }

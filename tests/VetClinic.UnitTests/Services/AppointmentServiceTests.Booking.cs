@@ -8,7 +8,7 @@ namespace VetClinic.UnitTests.Services;
 
 public partial class AppointmentServiceTests
 {
-    // ---------- F1: time validation ----------
+    // ---------- F1: валідація часу ----------
 
     /// <summary>
     /// UT-01. Коректний запит на 02.03.2027 10:00 (30 хв, консультація) створює запис зі статусом
@@ -96,7 +96,7 @@ public partial class AppointmentServiceTests
 
     /// <summary>
     /// UT-05. Межі робочих годин (09:00 початок, 17:00 кінець) і тривалості (15 та 120 хв) включно:
-    /// запис створюється і закінчується не пізніше 17:00.
+    /// запис зі статусом «Заплановано» зберігається один раз саме з переданими часом початку і тривалістю.
     /// </summary>
     [Theory]
     [InlineData("2027-03-02T09:00", 30)]
@@ -113,8 +113,9 @@ public partial class AppointmentServiceTests
         var result = await sut.BookAsync(request);
 
         // Assert
-        Assert.True(result.EndTime.TimeOfDay <= new TimeSpan(17, 0, 0));
-        _appointments.Verify(r => r.AddAsync(It.IsAny<Appointment>()), Times.Once);
+        Assert.Equal(AppointmentStatus.Scheduled, result.Status);
+        _appointments.Verify(r => r.AddAsync(It.Is<Appointment>(a =>
+            a.StartTime == At(start) && a.DurationMinutes == duration)), Times.Once);
     }
 
     /// <summary>
@@ -225,7 +226,7 @@ public partial class AppointmentServiceTests
         _vets.Verify(r => r.GetByIdAsync(It.IsAny<int>()), Times.Never);
     }
 
-    // ---------- F2: overlaps ----------
+    // ---------- F2: накладання ----------
 
     /// <summary>
     /// UT-11. Новий запис 10:15 перетинається з запланованим записом лікаря 10:00–10:30 —
@@ -287,7 +288,7 @@ public partial class AppointmentServiceTests
         await sut.BookAsync(request);
 
         // Assert
-        _appointments.Verify(r => r.AddAsync(It.IsAny<Appointment>()), Times.AtLeastOnce);
+        _appointments.Verify(r => r.AddAsync(It.IsAny<Appointment>()), Times.Once);
     }
 
     /// <summary>
@@ -310,11 +311,11 @@ public partial class AppointmentServiceTests
         Assert.Equal("PET_SLOT_TAKEN", ex.Code);
     }
 
-    // ---------- F3: active limit ----------
+    // ---------- F3: ліміт активних записів ----------
 
     /// <summary>
     /// UT-15. Межа ліміту: тварина з 2 активними записами може отримати 3-й;
-    /// записи тварини запитуються не більше одного разу.
+    /// записи тварини запитуються рівно один раз (їх використовують і ліміт, і перевірка накладання).
     /// </summary>
     [Fact]
     public async Task BookAsync_PetHasTwoActive_AllowsThird()
@@ -331,7 +332,7 @@ public partial class AppointmentServiceTests
 
         // Assert
         Assert.NotNull(result);
-        _appointments.Verify(r => r.GetByPetAsync(PetId), Times.AtMost(1));
+        _appointments.Verify(r => r.GetByPetAsync(PetId), Times.Once);
     }
 
     /// <summary>
@@ -402,7 +403,7 @@ public partial class AppointmentServiceTests
         Assert.Equal(2, result.Count);
     }
 
-    // ---------- additional cases (UT-56+) ----------
+    // ---------- додаткові випадки (UT-56+) ----------
 
     /// <summary>
     /// UT-56. Примітка обрізається від пробілів, а примітка лише з пробілів зберігається як null;
@@ -510,6 +511,100 @@ public partial class AppointmentServiceTests
         // Assert
         var ex = await Assert.ThrowsAsync<BusinessRuleException>(act);
         Assert.Equal("APPOINTMENT_INVALID_DURATION", ex.Code);
-        Assert.NotEqual("APPOINTMENT_IN_PAST", ex.Code);
+    }
+
+    /// <summary>
+    /// UT-83. До ліміту 3 активних записів зараховуються лише заплановані: 2 майбутніх «Заплановано»
+    /// плюс майбутні скасований і неявка — новий запис дозволений.
+    /// </summary>
+    [Fact]
+    public async Task BookAsync_TwoActivePlusCancelledAndNoShow_AllowsBooking()
+    {
+        // Arrange
+        SetupPetAppointments(
+            Appointment(101, At("2027-03-04T10:00")),
+            Appointment(102, At("2027-03-05T10:00")),
+            Appointment(103, At("2027-03-08T10:00"), AppointmentStatus.Cancelled),
+            Appointment(104, At("2027-03-09T10:00"), AppointmentStatus.NoShow));
+        var sut = CreateSut();
+        var request = Booking(OnDefaultDate(10));
+
+        // Act
+        var result = await sut.BookAsync(request);
+
+        // Assert
+        Assert.Equal(AppointmentStatus.Scheduled, result.Status);
+        _appointments.Verify(r => r.AddAsync(It.IsAny<Appointment>()), Times.Once);
+    }
+
+    /// <summary>
+    /// UT-84. Скасований запис або неявка тварини на той самий час в іншого лікаря не блокують бронювання
+    /// (перевірка PET_SLOT_TAKEN враховує лише «Заплановано»).
+    /// </summary>
+    [Theory]
+    [InlineData(AppointmentStatus.Cancelled)]
+    [InlineData(AppointmentStatus.NoShow)]
+    public async Task BookAsync_PetInactiveAtSameTimeWithAnotherVet_Succeeds(AppointmentStatus status)
+    {
+        // Arrange
+        SetupPetAppointments(Appointment(100, OnDefaultDate(10), status, vetId: OtherVetId));
+        var sut = CreateSut();
+        var request = Booking(OnDefaultDate(10));
+
+        // Act
+        var result = await sut.BookAsync(request);
+
+        // Assert
+        Assert.NotNull(result);
+        _appointments.Verify(r => r.AddAsync(It.IsAny<Appointment>()), Times.Once);
+    }
+
+    /// <summary>
+    /// UT-85. У сервіс ціноутворення передаються саме тип, тривалість і терміновість із запиту
+    /// (стоматологія, 60 хв, терміново) та кількість завершених візитів власника; ці ж значення має збережений запис.
+    /// </summary>
+    [Fact]
+    public async Task BookAsync_UrgentDental_PassesRequestValuesToPricing()
+    {
+        // Arrange
+        _appointments.Setup(r => r.CountCompletedForOwnerAsync(OwnerId)).ReturnsAsync(2);
+        var sut = CreateSut();
+        var request = Booking(OnDefaultDate(10), 60, AppointmentType.Dental, isUrgent: true);
+
+        // Act
+        await sut.BookAsync(request);
+
+        // Assert
+        _pricing.Verify(p => p.CalculatePrice(
+            It.Is<AppointmentType>(t => t == AppointmentType.Dental),
+            60,
+            It.Is<bool>(urgent => urgent),
+            2), Times.Once);
+        _appointments.Verify(r => r.AddAsync(It.Is<Appointment>(a =>
+            a.Type == AppointmentType.Dental && a.IsUrgent && a.DurationMinutes == 60 && a.PetId == PetId)), Times.Once);
+    }
+
+    /// <summary>
+    /// UT-86. Прийом через північ заборонений: лікар працює 20:00–23:59, запис 23:45 на 30 хв закінчується о 00:15
+    /// наступного дня — OUTSIDE_WORKING_HOURS, запис не зберігається.
+    /// </summary>
+    [Fact]
+    public async Task BookAsync_AppointmentCrossesMidnight_ThrowsOutsideWorkingHours()
+    {
+        // Arrange
+        var lateVet = Vet();
+        lateVet.WorkStart = new TimeOnly(20, 0);
+        lateVet.WorkEnd = new TimeOnly(23, 59);
+        _vets.Setup(r => r.GetByIdAsync(VetId)).ReturnsAsync(lateVet);
+        var sut = CreateSut();
+        var request = Booking(OnDefaultDate(23, 45));
+
+        // Act
+        Func<Task> act = () => sut.BookAsync(request);
+
+        // Assert
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(act);
+        Assert.Equal("OUTSIDE_WORKING_HOURS", ex.Code);
+        _appointments.Verify(r => r.AddAsync(It.IsAny<Appointment>()), Times.Never);
     }
 }

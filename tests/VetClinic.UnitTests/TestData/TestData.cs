@@ -6,8 +6,8 @@ using VetClinic.Web.Services;
 namespace VetClinic.UnitTests.TestData;
 
 /// <summary>
-/// Shared fixtures for unit tests. Ids are deliberately different from the seed data.
-/// "Now" is 01.03.2027 08:00 (Monday).
+/// Спільні тестові дані (білдери). Id навмисно не збігаються із seed.
+/// «Зараз» — 01.03.2027 08:00 (понеділок).
 /// </summary>
 public static class TestData
 {

@@ -8,8 +8,8 @@ using static VetClinic.UnitTests.TestData.TestData;
 namespace VetClinic.UnitTests.Services;
 
 /// <summary>
-/// Shared setup for AppointmentService tests. The tests themselves are split by area:
-/// booking (F1–F3), status changes (F4) and the vet day schedule.
+/// Спільне налаштування тестів AppointmentService. Самі тести розділено за файлами:
+/// бронювання (F1–F3), зміна статусів (F4) і розклад лікаря на день.
 /// </summary>
 public partial class AppointmentServiceTests
 {
