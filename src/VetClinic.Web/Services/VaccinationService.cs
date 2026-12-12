@@ -105,6 +105,18 @@ public class VaccinationService : IVaccinationService
     public async Task<IReadOnlySet<int>> GetPetIdsWithOverdueAsync() =>
         (await GetOverduePairsAsync()).Select(p => p.PetId).ToHashSet();
 
+    public async Task<IReadOnlyList<Pet>> SearchPetsAsync(string? term, Species? species, bool overdueOnly)
+    {
+        var pets = await _pets.SearchAsync(term, species);
+        if (!overdueOnly)
+        {
+            return pets;
+        }
+
+        var overdueIds = await GetPetIdsWithOverdueAsync();
+        return pets.Where(p => overdueIds.Contains(p.Id)).ToList();
+    }
+
     public IReadOnlyList<VaccineType> GetApplicableTypes(Species species) =>
         Rules.Where(r => r.Species.Contains(species))
             .Select(r => r.Type)

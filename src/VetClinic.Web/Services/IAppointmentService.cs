@@ -20,6 +20,6 @@ public interface IAppointmentService
     Task<IReadOnlyList<Appointment>> SearchAsync(AppointmentStatus? status, int? vetId, DateOnly? date);
     Task<int> CountCompletedForOwnerAsync(int ownerId);
 
-    /// <summary>Price breakdown that produced FinalPrice of a completed appointment; null otherwise.</summary>
+    /// <summary>Breakdown of FinalPrice for a completed appointment (uses stored CompletedVisitsBefore); null otherwise.</summary>
     PriceBreakdown? GetFinalBreakdown(Appointment appointment);
 }

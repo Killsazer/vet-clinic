@@ -45,10 +45,10 @@ public static class DbSeeder
             new Pet { Id = 5, Name = "Лайка", Species = Species.Dog, BirthDate = new DateOnly(2026, 12, 1), WeightKg = 6.5m, OwnerId = 4 });
 
         db.Appointments.AddRange(
-            Visit(1, 1, 1, new DateTime(2026, 11, 2, 10, 0, 0), AppointmentStatus.Completed, 500m, 500m),
-            Visit(2, 1, 1, new DateTime(2026, 12, 7, 10, 0, 0), AppointmentStatus.Completed, 500m, 500m),
-            Visit(3, 1, 1, new DateTime(2027, 1, 11, 10, 0, 0), AppointmentStatus.Completed, 500m, 500m),
-            Visit(4, 1, 1, new DateTime(2027, 2, 8, 10, 0, 0), AppointmentStatus.Completed, 500m, 500m),
+            Visit(1, 1, 1, new DateTime(2026, 11, 2, 10, 0, 0), AppointmentStatus.Completed, 500m, 500m, 0),
+            Visit(2, 1, 1, new DateTime(2026, 12, 7, 10, 0, 0), AppointmentStatus.Completed, 500m, 500m, 1),
+            Visit(3, 1, 1, new DateTime(2027, 1, 11, 10, 0, 0), AppointmentStatus.Completed, 500m, 500m, 2),
+            Visit(4, 1, 1, new DateTime(2027, 2, 8, 10, 0, 0), AppointmentStatus.Completed, 500m, 500m, 3),
             Visit(5, 2, 1, new DateTime(2027, 3, 1, 9, 30, 0), AppointmentStatus.Scheduled, 500m),
             Visit(6, 3, 1, new DateTime(2027, 3, 1, 10, 0, 0), AppointmentStatus.Scheduled, 500m),
             Visit(7, 4, 2, new DateTime(2027, 3, 2, 10, 0, 0), AppointmentStatus.Scheduled, 500m),
@@ -74,7 +74,7 @@ public static class DbSeeder
     }
 
     private static Appointment Visit(int id, int petId, int vetId, DateTime start, AppointmentStatus status,
-        decimal estimated, decimal? final = null) => new()
+        decimal estimated, decimal? final = null, int? completedBefore = null) => new()
     {
         Id = id,
         PetId = petId,
@@ -86,6 +86,7 @@ public static class DbSeeder
         Status = status,
         EstimatedPrice = estimated,
         FinalPrice = final,
+        CompletedVisitsBefore = completedBefore,
         CreatedAt = start.AddDays(-7)
     };
 }

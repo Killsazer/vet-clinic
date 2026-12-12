@@ -11,4 +11,7 @@ public interface IVaccinationService
 
     IReadOnlyList<VaccineType> GetApplicableTypes(Species species);
     Task<IReadOnlySet<int>> GetPetIdsWithOverdueAsync();
+
+    /// <summary>Pet search (term, species) optionally limited to pets with at least one overdue vaccination.</summary>
+    Task<IReadOnlyList<Pet>> SearchPetsAsync(string? term, Species? species, bool overdueOnly);
 }

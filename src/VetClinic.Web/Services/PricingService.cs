@@ -16,7 +16,7 @@ public class PricingService : IPricingService
             || durationMinutes % ClinicRules.SlotStepMinutes != 0)
         {
             throw new ArgumentOutOfRangeException(nameof(durationMinutes), durationMinutes,
-                "Тривалість прийому має бути від 15 до 120 хвилин з кроком 15 хвилин.");
+                $"Тривалість прийому має бути від {ClinicRules.MinDurationMinutes} до {ClinicRules.MaxDurationMinutes} хвилин з кроком {ClinicRules.SlotStepMinutes} хвилин.");
         }
 
         var basePrice = type switch

@@ -29,13 +29,8 @@ public class PetsController : Controller
     public async Task<IActionResult> Index(string? q, string? species, bool overdue = false)
     {
         Species? speciesFilter = Enum.TryParse<Species>(species, out var parsed) && Enum.IsDefined(parsed) ? parsed : null;
-        var pets = await _pets.SearchAsync(q, speciesFilter);
+        var pets = await _vaccinations.SearchPetsAsync(q, speciesFilter, overdue);
         var overdueIds = await _vaccinations.GetPetIdsWithOverdueAsync();
-
-        if (overdue)
-        {
-            pets = pets.Where(p => overdueIds.Contains(p.Id)).ToList();
-        }
 
         return View(new PetsIndexViewModel
         {

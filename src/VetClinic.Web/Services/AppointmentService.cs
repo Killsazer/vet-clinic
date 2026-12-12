@@ -164,6 +164,7 @@ public class AppointmentService : IAppointmentService
         var price = _pricing.CalculatePrice(appointment.Type, appointment.DurationMinutes, appointment.IsUrgent, completedBefore);
 
         appointment.FinalPrice = price.Total;
+        appointment.CompletedVisitsBefore = completedBefore;
         appointment.Status = AppointmentStatus.Completed;
         await _appointments.UpdateAsync(appointment);
         return appointment;
@@ -233,19 +234,11 @@ public class AppointmentService : IAppointmentService
 
     public PriceBreakdown? GetFinalBreakdown(Appointment appointment)
     {
-        if (appointment.Status != AppointmentStatus.Completed || appointment.FinalPrice is null)
+        if (appointment.Status != AppointmentStatus.Completed || appointment.CompletedVisitsBefore is not { } before)
         {
             return null;
         }
 
-        // The loyalty discount is the only input not stored with the appointment; it is either applied or not.
-        var regular = _pricing.CalculatePrice(appointment.Type, appointment.DurationMinutes, appointment.IsUrgent, 0);
-        if (regular.Total == appointment.FinalPrice.Value)
-        {
-            return regular;
-        }
-
-        return _pricing.CalculatePrice(appointment.Type, appointment.DurationMinutes, appointment.IsUrgent,
-            ClinicRules.LoyaltyMinCompletedVisits);
+        return _pricing.CalculatePrice(appointment.Type, appointment.DurationMinutes, appointment.IsUrgent, before);
     }
 }

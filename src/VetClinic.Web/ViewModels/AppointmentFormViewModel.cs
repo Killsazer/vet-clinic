@@ -47,11 +47,28 @@ public class AppointmentFormViewModel
             ok = false;
         }
 
+        // Selects can only be broken by a crafted request; show a readable message instead of the binder's one.
+        ReplaceError(modelState, nameof(DurationMinutes), "Оберіть тривалість прийому.");
+        ReplaceError(modelState, nameof(Type), "Оберіть тип прийому.");
+        if (!Enum.IsDefined(Type) && modelState[nameof(Type)]?.Errors.Count is null or 0)
+        {
+            modelState.AddModelError(nameof(Type), "Оберіть тип прийому.");
+        }
+
         if (ok)
         {
             start = date.ToDateTime(time);
         }
 
         return ok && modelState.IsValid;
+    }
+
+    private static void ReplaceError(ModelStateDictionary modelState, string key, string message)
+    {
+        if (modelState[key] is { Errors.Count: > 0 } entry)
+        {
+            entry.Errors.Clear();
+            entry.Errors.Add(message);
+        }
     }
 }

@@ -33,5 +33,8 @@ public class Appointment
 
     public decimal? FinalPrice { get; set; }
 
+    /// <summary>Completed visits of the owner before this one, fixed when the appointment is completed.</summary>
+    public int? CompletedVisitsBefore { get; set; }
+
     public DateTime CreatedAt { get; set; }
 }

@@ -59,6 +59,7 @@
                         <option value="@d.Value" selected="@(d.Value == Model.DurationMinutes.ToString())">@d.Text</option>
                     }
                 </select>
+                @Html.FieldError("DurationMinutes", "appt-duration-error")
             </div>
             <div class="col-md-6">
                 <label for="appt-type" class="form-label">Тип прийому</label>
@@ -68,6 +69,7 @@
                         <option value="@t" selected="@(Model.Type == t)">@UkLabels.Of(t)</option>
                     }
                 </select>
+                @Html.FieldError("Type", "appt-type-error")
             </div>
             <div class="col-md-6 d-flex align-items-end">
                 <div class="form-check urgent-check">

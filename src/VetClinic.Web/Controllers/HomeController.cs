@@ -18,5 +18,9 @@ public class HomeController : Controller
         return code == StatusCodes.Status404NotFound ? View("NotFound") : View("Error", code);
     }
 
-    public IActionResult Error() => View("Error", StatusCodes.Status500InternalServerError);
+    public IActionResult Error()
+    {
+        Response.StatusCode = StatusCodes.Status500InternalServerError;
+        return View("Error", StatusCodes.Status500InternalServerError);
+    }
 }
