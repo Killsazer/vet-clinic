@@ -105,6 +105,7 @@ public class ScenarioTests : UiTestBase
         SetNow(new DateTime(2027, 3, 2, 15, 0, 0));
         details.Refresh();
         details.Complete();
+        WaitUrlContains($"/Appointments/Details/{apptId}");
         WaitText("flash-success", "Прийом завершено. До сплати: 562,50 грн.");
         WaitText("appt-status", "Завершено");
         WaitText("price-base", "500,00 грн");
@@ -118,7 +119,6 @@ public class ScenarioTests : UiTestBase
         owner.OpenPage(1);
         WaitText("owner-completed-visits", "Завершених візитів: 5");
         Assert.True(owner.HasLoyaltyBadge);
-        _ = apptId;
         Pass();
     }
 
