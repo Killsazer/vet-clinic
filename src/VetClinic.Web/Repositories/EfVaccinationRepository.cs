@@ -17,7 +17,7 @@ public class EfVaccinationRepository : IVaccinationRepository
             .ToListAsync();
 
     public async Task<IReadOnlyList<Vaccination>> GetAllAsync() =>
-        await _db.Vaccinations.AsNoTracking().ToListAsync();
+        await _db.Vaccinations.AsNoTracking().Include(v => v.Pet).ToListAsync();
 
     public async Task AddAsync(Vaccination v)
     {
