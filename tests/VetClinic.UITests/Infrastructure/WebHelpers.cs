@@ -165,6 +165,11 @@ public abstract class WebHelpers
             {
                 return true;
             }
+            catch (WebDriverException ex) when (ex.Message.Contains("does not belong to the document"))
+            {
+                // chromedriver reports a node of the replaced document this way while navigation is in flight
+                return true;
+            }
         });
 
     /// <summary>Data rows of a table (tbody tr), excluding the "*-empty" placeholder (on the row or inside it).</summary>
