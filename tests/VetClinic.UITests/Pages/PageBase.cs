@@ -2,6 +2,7 @@ using VetClinic.UITests.Infrastructure;
 
 namespace VetClinic.UITests.Pages;
 
+/// <summary>Base page object: flash messages, form-level error and side-menu navigation shared by all pages.</summary>
 public abstract class PageBase : WebHelpers
 {
     protected PageBase(UiContext ctx) : base(ctx)

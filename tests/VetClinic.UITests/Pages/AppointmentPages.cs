@@ -2,6 +2,7 @@ using VetClinic.UITests.Infrastructure;
 
 namespace VetClinic.UITests.Pages;
 
+/// <summary>Booking form (/Appointments/Create): vet, date, time, duration, type and urgency for a chosen pet.</summary>
 public class AppointmentFormPage : PageBase
 {
     public AppointmentFormPage(UiContext ctx) : base(ctx)
@@ -29,6 +30,7 @@ public class AppointmentFormPage : PageBase
     public void Submit() => ClickAndWaitReload("appt-submit");
 }
 
+/// <summary>Appointment card: status, time, estimated price and the complete / cancel / no-show actions.</summary>
 public class AppointmentDetailsPage : PageBase
 {
     public AppointmentDetailsPage(UiContext ctx) : base(ctx)

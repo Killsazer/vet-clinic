@@ -2,6 +2,7 @@ using VetClinic.UITests.Infrastructure;
 
 namespace VetClinic.UITests.Pages;
 
+/// <summary>Dashboard (/): counter cards, clinic time, upcoming appointments and the overdue-vaccinations link.</summary>
 public class DashboardPage : PageBase
 {
     public DashboardPage(UiContext ctx) : base(ctx)

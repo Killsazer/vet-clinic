@@ -2,6 +2,7 @@ using VetClinic.UITests.Infrastructure;
 
 namespace VetClinic.UITests.Pages;
 
+/// <summary>Owner list (/Owners): search by name or phone and the link to the create form.</summary>
 public class OwnersListPage : PageBase
 {
     public const string Table = "owners-table";
@@ -28,6 +29,7 @@ public class OwnersListPage : PageBase
     public void StartCreate() => ClickAndWaitReload("owner-create-link");
 }
 
+/// <summary>Owner create/edit form: full name, phone and email.</summary>
 public class OwnerFormPage : PageBase
 {
     public OwnerFormPage(UiContext ctx) : base(ctx)
@@ -57,6 +59,7 @@ public class OwnerFormPage : PageBase
     }
 }
 
+/// <summary>Owner card: contacts, loyalty info, pets table and the add-pet / open-pet / delete actions.</summary>
 public class OwnerDetailsPage : PageBase
 {
     public OwnerDetailsPage(UiContext ctx) : base(ctx)

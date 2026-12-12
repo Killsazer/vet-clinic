@@ -2,6 +2,7 @@ using VetClinic.UITests.Infrastructure;
 
 namespace VetClinic.UITests.Pages;
 
+/// <summary>Pet list (/Pets): search, species filter and the overdue-vaccinations checkbox.</summary>
 public class PetsListPage : PageBase
 {
     public const string Table = "pets-table";
@@ -26,6 +27,7 @@ public class PetsListPage : PageBase
     }
 }
 
+/// <summary>Pet create/edit form: name, species, birth date, weight and owner.</summary>
 public class PetFormPage : PageBase
 {
     public PetFormPage(UiContext ctx) : base(ctx)
@@ -47,6 +49,7 @@ public class PetFormPage : PageBase
     public void Submit() => ClickAndWaitReload("pet-submit");
 }
 
+/// <summary>Pet card: info, active appointment count, vaccination schedule with the record form, edit and booking links.</summary>
 public class PetDetailsPage : PageBase
 {
     public PetDetailsPage(UiContext ctx) : base(ctx)

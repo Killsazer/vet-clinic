@@ -2,6 +2,7 @@ using VetClinic.UITests.Infrastructure;
 
 namespace VetClinic.UITests.Pages;
 
+/// <summary>Vet day schedule (/Veterinarians/Schedule/{id}): date switch, appointment rows and the load line.</summary>
 public class SchedulePage : PageBase
 {
     public const string Table = "schedule-table";
@@ -45,6 +46,7 @@ public class SchedulePage : PageBase
     public void Cancel(int apptId) => ClickAndWaitReload($"appt-cancel-{apptId}");
 }
 
+/// <summary>Dose calculator (/Dosage): medication, species and weight in, dose result and notes out.</summary>
 public class DosagePage : PageBase
 {
     public DosagePage(UiContext ctx) : base(ctx)
