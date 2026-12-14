@@ -193,6 +193,7 @@ public class ScenarioTests : UiTestBase
     public void CancellationWindowAndNoShow_FollowTimeRules()
     {
         Begin();
+        new DashboardPage(Ctx).OpenPage();
         var schedule = new SchedulePage(Ctx).OpenViaMenu(1);
         Assert.Contains("01.03.2027", schedule.Title);
         var rexVisit = schedule.RowId("09:30", "Рекс");
