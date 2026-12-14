@@ -84,11 +84,12 @@ public class ScenarioTests : UiTestBase
     public void LoyalOwner_FifthVisitUrgent_GetsDiscount()
     {
         Begin();
-        var owner = new OwnerDetailsPage(Ctx).OpenPage(1);
+        var owner = new OwnersListPage(Ctx).OpenPage().OpenOwner("Ірина Коваленко");
+        var ownerId = IdFromUrl("/Owners/Details/");
         WaitText("owner-completed-visits", "Завершених візитів: 4");
         WaitText("owner-loyalty-badge", "Постійний клієнт −10 %");
 
-        owner.OpenPet(1);
+        owner.OpenPet("Барсик");
         WaitText("pet-info-name", "Барсик");
         new PetDetailsPage(Ctx).Book();
 
@@ -116,7 +117,7 @@ public class ScenarioTests : UiTestBase
         Assert.False(details.HasActionButtons);
         Step("completed");
 
-        owner.OpenPage(1);
+        owner.OpenPage(ownerId);
         WaitText("owner-completed-visits", "Завершених візитів: 5");
         Assert.True(owner.HasLoyaltyBadge);
         Pass();
@@ -132,11 +133,14 @@ public class ScenarioTests : UiTestBase
     {
         Begin();
         // 1) overlaps Рекс 11:00–11:30
-        var form = new AppointmentFormPage(Ctx).OpenForPet(1);
+        var barsikCard = new PetsListPage(Ctx).OpenPage().OpenPet("Барсик");
+        var barsikId = IdFromUrl("/Pets/Details/");
+        barsikCard.Book();
+        var form = new AppointmentFormPage(Ctx);
         form.Fill(1, "02.03.2027", "11:15", 30);
         form.Submit();
         WaitText("form-error", "Лікар уже має запис на цей час.");
-        Assert.Equal("1", SelectedValue("appt-pet"));
+        Assert.Equal(barsikId.ToString(), SelectedValue("appt-pet"));
         Assert.Equal("1", SelectedValue("appt-vet"));
         Assert.Equal("02.03.2027", ValueOf("appt-date"));
         Assert.Equal("11:15", SelectedValue("appt-time"));
@@ -153,22 +157,18 @@ public class ScenarioTests : UiTestBase
         var schedule = new SchedulePage(Ctx).OpenViaMenu(1);
         schedule.NextDay();
         Assert.Contains("02.03.2027", schedule.Title);
-        var rex = schedule.RowText(10);
-        Assert.Contains("11:00", rex);
-        Assert.Contains("Рекс", rex);
-        WaitText("appt-status-10", "Заплановано");
+        var rexId = schedule.RowId("11:00", "Рекс");
+        WaitText($"appt-status-{rexId}", "Заплановано");
         var barsik = schedule.RowText(newId);
         Assert.Contains("11:30", barsik);
         Assert.Contains("Барсик", barsik);
-        var cancelled = schedule.RowText(11);
-        Assert.Contains("12:00", cancelled);
-        Assert.Contains("Барсик", cancelled);
-        WaitText("appt-status-11", "Скасовано");
+        var cancelledId = schedule.RowId("12:00", "Барсик");
+        WaitText($"appt-status-{cancelledId}", "Скасовано");
         WaitText("schedule-load", "Зайнято: 60 хв із 480 хв");
         Step("schedule");
 
         // 4) Бім already has 3 active appointments
-        var bim = new PetDetailsPage(Ctx).OpenPage(4);
+        var bim = new PetsListPage(Ctx).OpenPage().OpenPet("Бім");
         WaitText("pet-active-count", "3 / 3");
         bim.Book();
         form.Fill(1, "03.03.2027", "10:00", 30);
@@ -177,7 +177,7 @@ public class ScenarioTests : UiTestBase
         WaitUrlContains("/Appointments/Create");
 
         // 5) Saturday — vet 1 works Mon–Fri
-        form.OpenForPet(1);
+        form.OpenForPet(barsikId);
         form.Fill(1, "06.03.2027", "10:00", 30);
         form.Submit();
         WaitText("form-error", "Лікар не працює в обраний день.");
@@ -193,19 +193,23 @@ public class ScenarioTests : UiTestBase
     public void CancellationWindowAndNoShow_FollowTimeRules()
     {
         Begin();
+        var schedule = new SchedulePage(Ctx).OpenViaMenu(1);
+        Assert.Contains("01.03.2027", schedule.Title);
+        var rexVisit = schedule.RowId("09:30", "Рекс");
+        var fluffyVisit = schedule.RowId("10:00", "Пухнастик");
+
         // 1) 09:30 appointment at 08:00 — 1.5 h before start
-        var details = new AppointmentDetailsPage(Ctx).OpenPage(5);
+        var details = new AppointmentDetailsPage(Ctx).OpenPage(rexVisit);
         details.Cancel();
         WaitText("flash-error", "Скасувати запис можна не пізніше ніж за 2 години до початку.");
         WaitText("appt-status", "Заплановано");
 
         // 2) 10:00 appointment — exactly 2 h before start
-        var schedule = new SchedulePage(Ctx).OpenViaMenu(1);
-        Assert.Contains("01.03.2027", schedule.Title);
-        schedule.Cancel(6);
+        schedule.OpenViaMenu(1);
+        schedule.Cancel(fluffyVisit);
         WaitText("flash-success", "Запис скасовано.");
-        WaitText("appt-status-6", "Скасовано");
-        Assert.False(IsPresent("appt-cancel-6"));
+        WaitText($"appt-status-{fluffyVisit}", "Скасовано");
+        Assert.False(IsPresent($"appt-cancel-{fluffyVisit}"));
         Step("cancelled");
 
         // 3) dashboard counts only scheduled ones for today
@@ -214,7 +218,7 @@ public class ScenarioTests : UiTestBase
 
         // 4) 14 minutes after start — too early for no-show
         SetNow(new DateTime(2027, 3, 1, 9, 44, 0));
-        details.OpenPage(5);
+        details.OpenPage(rexVisit);
         details.MarkNoShow();
         WaitText("flash-error", "Позначити неявку можна не раніше ніж через 15 хвилин після початку.");
         WaitText("appt-status", "Заплановано");
@@ -238,8 +242,7 @@ public class ScenarioTests : UiTestBase
     public void VaccinationSchedule_RecordsAndStatuses()
     {
         Begin();
-        var laika = new PetDetailsPage(Ctx).OpenPage(5);
-        WaitText("pet-info-name", "Лайка");
+        var laika = new PetsListPage(Ctx).OpenPage().OpenPet("Лайка");
         WaitText("vacc-status-Rabies", "Відсутнє");
         WaitText("vacc-status-Complex", "Відсутнє");
 
@@ -268,13 +271,13 @@ public class ScenarioTests : UiTestBase
         WaitText("vacc-next-Complex", "29.03.2027");
 
         // 5) Бім: rabies due in exactly 30 days
-        var bim = new PetDetailsPage(Ctx).OpenPage(4);
+        new PetsListPage(Ctx).OpenPage().OpenPet("Бім");
         WaitText("vacc-status-Rabies", "Незабаром");
         WaitText("vacc-next-Rabies", "31.03.2027");
         WaitText("vacc-status-Complex", "Актуально");
 
         // 6) Барсик
-        bim.OpenPage(1);
+        new PetsListPage(Ctx).OpenPage().OpenPet("Барсик");
         WaitText("vacc-status-Rabies", "Протерміновано");
         WaitText("vacc-status-Complex", "Незабаром");
 
@@ -297,18 +300,18 @@ public class ScenarioTests : UiTestBase
         WaitText("stat-overdue-vaccinations", "2");
 
         // 1) Барсик is a cat with overdue rabies
-        var barsik = new PetDetailsPage(Ctx).OpenPage(1);
-        WaitText("pet-info-name", "Барсик");
+        var barsik = new PetsListPage(Ctx).OpenPage().OpenPet("Барсик");
+        var barsikId = IdFromUrl("/Pets/Details/");
         WaitText("pet-info-species", "Кіт");
         WaitText("vacc-status-Rabies", "Протерміновано");
 
         // 2) change the species to rabbit
         barsik.Edit();
-        WaitUrlContains("/Pets/Edit/1");
+        WaitUrlContains($"/Pets/Edit/{barsikId}");
         var form = new PetFormPage(Ctx);
         form.ChangeSpecies("Rabbit");
         form.Submit();
-        WaitUrlContains("/Pets/Details/1");
+        WaitUrlContains($"/Pets/Details/{barsikId}");
         WaitText("flash-success", "Дані тварини оновлено.");
         WaitText("pet-info-species", "Кролик");
         WaitText("vacc-status-Rhd", "Відсутнє");

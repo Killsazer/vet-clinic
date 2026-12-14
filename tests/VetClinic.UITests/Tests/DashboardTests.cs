@@ -40,9 +40,12 @@ public class DashboardTests : UiTestBase
 
         var schedule = new SchedulePage(Ctx).OpenViaMenu(1);
         Assert.Contains("01.03.2027", schedule.Title);
-        WaitVisible("schedule-row-5");
-        WaitVisible("schedule-row-6");
         WaitRowCount(SchedulePage.Table, 2);
+        var rows = RowTexts(SchedulePage.Table);
+        Assert.StartsWith("09:30", rows[0]);
+        Assert.Contains("Рекс", rows[0]);
+        Assert.StartsWith("10:00", rows[1]);
+        Assert.Contains("Пухнастик", rows[1]);
         WaitText("schedule-load", "Зайнято: 60 хв із 480 хв");
         Pass();
     }

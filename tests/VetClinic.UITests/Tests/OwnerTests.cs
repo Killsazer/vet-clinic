@@ -68,13 +68,12 @@ public class OwnerTests : UiTestBase
         Assert.Equal("Іван Іваненко", ValueOf("owner-fullname"));
 
         // 3) owner with pets cannot be deleted
-        var details = new OwnerDetailsPage(Ctx).OpenPage(1);
+        var details = new OwnersListPage(Ctx).OpenPage().OpenOwner("Ірина Коваленко");
         details.Delete();
         WaitText("flash-error", "Неможливо видалити власника, за яким закріплені тварини.");
 
         // 4) owner without pets is deleted
-        details.OpenPage(3);
-        WaitText("owner-info-name", "Оксана Ткаченко");
+        details = new OwnersListPage(Ctx).OpenPage().OpenOwner("Оксана Ткаченко");
         details.Delete();
         WaitText("flash-success", "Власника видалено.");
 

@@ -18,6 +18,14 @@ public class PetsListPage : PageBase
         return this;
     }
 
+    /// <summary>Opens the card of the pet with this name from the list.</summary>
+    public PetDetailsPage OpenPet(string name)
+    {
+        ClickAndWaitReload(WaitLink(Table, name));
+        WaitText("pet-info-name", name);
+        return new PetDetailsPage(Ctx);
+    }
+
     public void Filter(string search, string species, bool overdueOnly)
     {
         Type("pet-search-input", search);

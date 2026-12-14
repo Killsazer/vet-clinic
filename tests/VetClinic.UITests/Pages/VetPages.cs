@@ -36,6 +36,17 @@ public class SchedulePage : PageBase
 
     public string Title => TextOf("schedule-title");
     public string Load => TextOf("schedule-load");
+    /// <summary>Id of the appointment whose row starts at this time and shows this pet.</summary>
+    public int RowId(string time, string petName)
+    {
+        var row = Rows(Table).FirstOrDefault(r =>
+        {
+            var text = Normalize(r.Text);
+            return text.StartsWith(time, StringComparison.Ordinal) && text.Contains(petName, StringComparison.Ordinal);
+        }) ?? throw new Xunit.Sdk.XunitException($"No schedule row at {time} for «{petName}». URL: {Driver.Url}");
+        return int.Parse(row.GetDomAttribute("data-testid")!["schedule-row-".Length..]);
+    }
+
     public string RowText(int apptId) => TextOf($"schedule-row-{apptId}");
     public string Status(int apptId) => TextOf($"appt-status-{apptId}");
 

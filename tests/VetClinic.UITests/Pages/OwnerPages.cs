@@ -26,6 +26,14 @@ public class OwnersListPage : PageBase
 
     public string SearchValue => ValueOf("owner-search-input");
 
+    /// <summary>Opens the card of the owner with this full name from the list.</summary>
+    public OwnerDetailsPage OpenOwner(string fullName)
+    {
+        ClickAndWaitReload(WaitLink(Table, fullName));
+        WaitText("owner-info-name", fullName);
+        return new OwnerDetailsPage(Ctx);
+    }
+
     public void StartCreate() => ClickAndWaitReload("owner-create-link");
 }
 
@@ -80,9 +88,7 @@ public class OwnerDetailsPage : PageBase
 
     public void AddPet() => ClickAndWaitReload("owner-add-pet-link");
 
-    public void OpenPet(int petId) =>
-        ClickAndWaitReload(Driver.FindElement(OpenQA.Selenium.By.CssSelector(
-            $"[data-testid='owner-pet-row-{petId}'] a")));
+    public void OpenPet(string name) => ClickAndWaitReload(WaitLink("owner-pets-table", name));
 
     public void Delete() => ClickConfirmAndWaitReload("owner-delete-btn");
 }

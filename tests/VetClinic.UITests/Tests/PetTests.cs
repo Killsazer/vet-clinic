@@ -20,7 +20,8 @@ public class PetTests : UiTestBase
     public void CreatePet_ValidationThenSuccess_ShowsOnOwnerCard()
     {
         Begin();
-        var owner = new OwnerDetailsPage(Ctx).OpenPage(3);
+        var owner = new OwnersListPage(Ctx).OpenPage().OpenOwner("Оксана Ткаченко");
+        var ownerId = IdFromUrl("/Owners/Details/");
         owner.AddPet();
         WaitUrlContains("/Pets/Create");
 
@@ -58,7 +59,7 @@ public class PetTests : UiTestBase
 
         // 4) visible on the owner card
         pet.OpenOwner();
-        WaitUrlContains("/Owners/Details/3");
+        WaitUrlContains($"/Owners/Details/{ownerId}");
         WaitRowCount("owner-pets-table", 1);
         Assert.Contains("Мурчик", RowTexts("owner-pets-table")[0]);
         Pass();

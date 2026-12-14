@@ -191,6 +191,20 @@ public abstract class WebHelpers
             .ToList();
     }
 
+    /// <summary>Waits for a link with exactly this visible text inside the table (e.g. a pet or owner name).</summary>
+    public IWebElement WaitLink(string tableTestId, string text)
+    {
+        try
+        {
+            return Wait.Until(d => d.FindElements(By.CssSelector($"[data-testid='{tableTestId}'] a"))
+                .FirstOrDefault(a => Normalize(a.Text) == text))!;
+        }
+        catch (WebDriverTimeoutException)
+        {
+            throw new Xunit.Sdk.XunitException($"Table [{tableTestId}] has no link «{text}». URL: {Driver.Url}");
+        }
+    }
+
     public int RowCount(string tableTestId) => Rows(tableTestId).Count;
 
     public void WaitRowCount(string tableTestId, int expected)
