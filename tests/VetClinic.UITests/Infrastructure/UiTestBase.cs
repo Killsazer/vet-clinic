@@ -128,21 +128,20 @@ public abstract class UiTestBase : WebHelpers, IDisposable
             Driver = driver,
             Wait = wait,
             BaseUrl = fixture.BaseUrl,
-            TimingsFile = PrepareTimingsFile(fixture)
+            TimingsFile = PrepareTimingsFile()
         };
     }
 
-    private static string? PrepareTimingsFile(WebAppFixture fixture)
+    /// <summary>Page load times go to UI_TIMINGS_FILE if set, otherwise next to the test binaries.</summary>
+    private static string PrepareTimingsFile()
     {
-        var dir = Environment.GetEnvironmentVariable("VETCLINIC_ARTIFACTS_DIR");
-        if (string.IsNullOrWhiteSpace(dir))
+        var file = Environment.GetEnvironmentVariable("UI_TIMINGS_FILE");
+        if (string.IsNullOrWhiteSpace(file))
         {
-            var defaultDir = Path.GetFullPath(Path.Combine(fixture.SolutionRoot, "..", "_work", "artifacts"));
-            if (!Directory.Exists(defaultDir)) return null;
-            dir = defaultDir;
+            return Path.Combine(AppContext.BaseDirectory, "page-timings.csv");
         }
-        var runs = Path.Combine(dir, "runs");
-        Directory.CreateDirectory(runs);
-        return Path.Combine(runs, "page-timings.csv");
+
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
+        return file;
     }
 }

@@ -198,7 +198,7 @@ public class VaccinationServiceTests
         _vaccinations.Verify(r => r.AddAsync(It.IsAny<Vaccination>()), Times.Never);
     }
 
-    // ---------- додаткові випадки (UT-56+) ----------
+    // ---------- додаткові випадки ----------
 
     /// <summary>
     /// UT-70. Повідомлення про замалий вік містить мінімальний вік саме цієї вакцини:

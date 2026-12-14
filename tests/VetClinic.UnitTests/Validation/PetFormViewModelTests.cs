@@ -4,7 +4,7 @@ using VetClinic.Web.ViewModels;
 namespace VetClinic.UnitTests.Validation;
 
 /// <summary>
-/// Обмеження ваги тварини 0,1–100 кг (SPEC 1.2). Правило живе не в сервісі, а в PetFormViewModel.TryParse,
+/// Обмеження ваги тварини 0,1–100 кг. Правило живе не в сервісі, а в PetFormViewModel.TryParse,
 /// тому межі перевіряються тут; залежностей у ViewModel немає, моки не потрібні.
 /// </summary>
 public class PetFormViewModelTests

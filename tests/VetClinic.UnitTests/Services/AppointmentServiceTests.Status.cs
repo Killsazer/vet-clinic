@@ -158,7 +158,7 @@ public partial class AppointmentServiceTests
         _appointments.Verify(r => r.UpdateAsync(It.IsAny<Appointment>()), Times.Never);
     }
 
-    // ---------- додаткові випадки (UT-56+) ----------
+    // ---------- додаткові випадки ----------
 
     /// <summary>
     /// UT-61. Скасування вже завершеного запису: точний текст «Неможливо змінити статус «Завершено» на «Скасовано».»,

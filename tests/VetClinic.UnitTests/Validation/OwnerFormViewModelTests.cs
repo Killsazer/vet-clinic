@@ -4,7 +4,7 @@ using VetClinic.Web.ViewModels;
 namespace VetClinic.UnitTests.Validation;
 
 /// <summary>
-/// Обмеження довжини ПІБ власника 2–100 символів (SPEC 1.1). Правило задане атрибутами OwnerFormViewModel,
+/// Обмеження довжини ПІБ власника 2–100 символів. Правило задане атрибутами OwnerFormViewModel,
 /// тому перевіряється тим самим валідатором атрибутів, що й у MVC; залежностей немає, моки не потрібні.
 /// </summary>
 public class OwnerFormViewModelTests
