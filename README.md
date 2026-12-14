@@ -56,11 +56,28 @@ dotnet run --project src/VetClinic.Web -- --Clock:FixedNow=2027-03-01T08:00:00
 ## Запуск тестів
 
 ```bash
+# збірка всього рішення
+dotnet build
+
 # модульні тести
 dotnet test tests/VetClinic.UnitTests
 
+# модульні тести з покриттям коду (звіт Cobertura у tests/VetClinic.UnitTests/TestResults/)
+dotnet test tests/VetClinic.UnitTests --collect:"XPlat Code Coverage"
+
 # UI-тести (потрібен Google Chrome; застосунок запускається автоматично всередині тестів)
 dotnet test tests/VetClinic.UITests
+
+# окремий тест або клас
+dotnet test tests/VetClinic.UITests --filter "FullyQualifiedName~ScenarioTests"
 ```
 
-UI-тести піднімають застосунок у середовищі `UITest` на `http://127.0.0.1:5199` з тимчасовою базою даних і фіксованим часом. Порт можна змінити змінною `VETCLINIC_UITEST_PORT`, браузер з вікном — `UI_HEADED=1`.
+Під час першого запуску UI-тестів потрібен доступ до інтернету: Selenium Manager сам завантажує `chromedriver`, що відповідає встановленій версії Chrome, і кешує його в `~/.cache/selenium`. Наступні запуски працюють без мережі.
+
+UI-тести піднімають застосунок у середовищі `UITest` на `http://127.0.0.1:5199` з тимчасовою базою даних і фіксованим часом. Додаткові змінні середовища:
+
+- `VETCLINIC_UITEST_PORT` — інший порт;
+- `UI_HEADED=1` — браузер із вікном;
+- `UI_SCREENSHOTS_DIR` — тека для скріншотів упалих тестів (за замовчуванням `screenshots/` поруч зі збіркою тестів);
+- `UI_CAPTURE_STEPS=1` — зберігати також скріншоти проміжних кроків;
+- `UI_TIMINGS_FILE` — файл для часу завантаження сторінок (за замовчуванням `page-timings.csv` поруч зі збіркою тестів).
