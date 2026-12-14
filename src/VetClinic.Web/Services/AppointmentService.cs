@@ -227,6 +227,8 @@ public class AppointmentService : IAppointmentService
 
     public Task<IReadOnlyList<Appointment>> GetByPetAsync(int petId) => _appointments.GetByPetAsync(petId);
 
+    public Task<IReadOnlyList<Veterinarian>> GetVeterinariansAsync() => _vets.GetAllAsync();
+
     public Task<IReadOnlyList<Appointment>> SearchAsync(AppointmentStatus? status, int? vetId, DateOnly? date) =>
         _appointments.SearchAsync(status, vetId, date);
 

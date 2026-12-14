@@ -90,4 +90,24 @@ public partial class AppointmentServiceTests
         Assert.Equal("Лікаря не знайдено.", ex.Message);
         _appointments.Verify(r => r.GetForVeterinarianOnDateAsync(It.IsAny<int>(), It.IsAny<DateOnly>()), Times.Never);
     }
+
+    /// <summary>
+    /// UT-102. Список лікарів для фільтрів і форми запису береться з репозиторію одним зверненням
+    /// і повертається без змін.
+    /// </summary>
+    [Fact]
+    public async Task GetVeterinariansAsync_ReturnsRepositoryList()
+    {
+        // Arrange
+        var vets = new List<Veterinarian> { Vet(), Vet(OtherVetId) };
+        _vets.Setup(r => r.GetAllAsync()).ReturnsAsync(vets);
+        var sut = CreateSut();
+
+        // Act
+        var result = await sut.GetVeterinariansAsync();
+
+        // Assert
+        Assert.Same(vets, result);
+        _vets.Verify(r => r.GetAllAsync(), Times.Once);
+    }
 }

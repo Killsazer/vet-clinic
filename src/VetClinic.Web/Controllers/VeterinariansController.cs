@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using VetClinic.Web.Infrastructure;
-using VetClinic.Web.Repositories;
 using VetClinic.Web.Services;
 using VetClinic.Web.Services.Exceptions;
 using VetClinic.Web.ViewModels;
@@ -9,18 +8,16 @@ namespace VetClinic.Web.Controllers;
 
 public class VeterinariansController : Controller
 {
-    private readonly IVeterinarianRepository _vets;
     private readonly IAppointmentService _appointments;
     private readonly TimeProvider _time;
 
-    public VeterinariansController(IVeterinarianRepository vets, IAppointmentService appointments, TimeProvider time)
+    public VeterinariansController(IAppointmentService appointments, TimeProvider time)
     {
-        _vets = vets;
         _appointments = appointments;
         _time = time;
     }
 
-    public async Task<IActionResult> Index() => View(await _vets.GetAllAsync());
+    public async Task<IActionResult> Index() => View(await _appointments.GetVeterinariansAsync());
 
     public async Task<IActionResult> Schedule(int id, string? date)
     {

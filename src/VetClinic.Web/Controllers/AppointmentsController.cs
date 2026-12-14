@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using VetClinic.Web.Infrastructure;
 using VetClinic.Web.Models;
-using VetClinic.Web.Repositories;
 using VetClinic.Web.Services;
 using VetClinic.Web.Services.Exceptions;
 using VetClinic.Web.ViewModels;
@@ -13,15 +12,12 @@ public class AppointmentsController : Controller
 {
     private readonly IAppointmentService _appointments;
     private readonly IPetService _pets;
-    private readonly IVeterinarianRepository _vets;
     private readonly TimeProvider _time;
 
-    public AppointmentsController(IAppointmentService appointments, IPetService pets,
-        IVeterinarianRepository vets, TimeProvider time)
+    public AppointmentsController(IAppointmentService appointments, IPetService pets, TimeProvider time)
     {
         _appointments = appointments;
         _pets = pets;
-        _vets = vets;
         _time = time;
     }
 
@@ -47,7 +43,7 @@ public class AppointmentsController : Controller
             }
         }
 
-        var vets = await _vets.GetAllAsync();
+        var vets = await _appointments.GetVeterinariansAsync();
         return View(new AppointmentsIndexViewModel
         {
             Status = statusFilter,
@@ -147,7 +143,7 @@ public class AppointmentsController : Controller
             .Select(p => new SelectListItem($"{p.Name} ({p.Owner?.FullName})", p.Id.ToString(), p.Id == model.PetId))
             .ToList();
 
-        var vets = await _vets.GetAllAsync();
+        var vets = await _appointments.GetVeterinariansAsync();
         model.Vets = vets
             .Select(v => new SelectListItem($"{v.FullName} — {v.Specialization}", v.Id.ToString(), v.Id == model.VeterinarianId))
             .ToList();

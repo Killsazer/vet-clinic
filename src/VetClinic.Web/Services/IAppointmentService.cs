@@ -14,6 +14,7 @@ public interface IAppointmentService
     Task<Appointment> MarkNoShowAsync(int appointmentId);
 
     Task<DaySchedule> GetDayScheduleAsync(int vetId, DateOnly date);
+    Task<IReadOnlyList<Veterinarian>> GetVeterinariansAsync();
 
     Task<Appointment> GetByIdAsync(int appointmentId);
     Task<IReadOnlyList<Appointment>> GetByPetAsync(int petId);
