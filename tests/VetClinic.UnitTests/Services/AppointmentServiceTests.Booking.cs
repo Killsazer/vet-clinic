@@ -12,7 +12,8 @@ public partial class AppointmentServiceTests
 
     /// <summary>
     /// UT-01. Коректний запит на 02.03.2027 10:00 (30 хв, консультація) створює запис зі статусом
-    /// «Заплановано» і орієнтовною ціною з сервісу ціноутворення (640,00) з урахуванням 2 завершених візитів власника.
+    /// «Заплановано» і орієнтовною ціною — підсумком, який сервіс ціноутворення повернув для 2 завершених візитів
+    /// власника (640,00; заглушка навмисно відрізняється від базової ціни 500,00, щоб було видно її джерело).
     /// </summary>
     [Fact]
     public async Task BookAsync_ValidRequest_AddsScheduledAppointmentWithEstimatedPrice()
@@ -20,7 +21,7 @@ public partial class AppointmentServiceTests
         // Arrange
         _appointments.Setup(r => r.CountCompletedForOwnerAsync(OwnerId)).ReturnsAsync(2);
         _pricing.Setup(p => p.CalculatePrice(AppointmentType.Consultation, 30, false, 2))
-            .Returns(new PriceBreakdown(500m, 0m, 0m, 500m, 0m, 640.00m));
+            .Returns(Price(640.00m));
         var sut = CreateSut();
         var request = Booking(OnDefaultDate(10));
 
@@ -561,25 +562,33 @@ public partial class AppointmentServiceTests
 
     /// <summary>
     /// UT-85. У сервіс ціноутворення передаються саме тип, тривалість і терміновість із запиту
-    /// (стоматологія, 60 хв, терміново) та кількість завершених візитів власника; ці ж значення має збережений запис.
+    /// (стоматологія, 60 хв, терміново) та кількість завершених візитів власника: ціну 1500,00 заглушка повертає
+    /// лише для значень запиту, а виклику з іншим типом або іншою терміновістю не було жодного разу.
+    /// Ці ж значення має збережений запис.
     /// </summary>
     [Fact]
     public async Task BookAsync_UrgentDental_PassesRequestValuesToPricing()
     {
         // Arrange
         _appointments.Setup(r => r.CountCompletedForOwnerAsync(OwnerId)).ReturnsAsync(2);
-        var sut = CreateSut();
         var request = Booking(OnDefaultDate(10), 60, AppointmentType.Dental, isUrgent: true);
+        _pricing.Setup(p => p.CalculatePrice(
+                It.Is<AppointmentType>(t => t == request.Type),
+                It.Is<int>(d => d == request.DurationMinutes),
+                It.Is<bool>(u => u == request.IsUrgent),
+                2))
+            .Returns(Price(1500.00m));
+        var sut = CreateSut();
 
         // Act
-        await sut.BookAsync(request);
+        var result = await sut.BookAsync(request);
 
         // Assert
+        Assert.Equal(1500.00m, result.EstimatedPrice);
         _pricing.Verify(p => p.CalculatePrice(
-            It.Is<AppointmentType>(t => t == AppointmentType.Dental),
-            60,
-            It.Is<bool>(urgent => urgent),
-            2), Times.Once);
+            It.Is<AppointmentType>(t => t != request.Type), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<int>()), Times.Never);
+        _pricing.Verify(p => p.CalculatePrice(
+            It.IsAny<AppointmentType>(), It.IsAny<int>(), It.Is<bool>(u => u != request.IsUrgent), It.IsAny<int>()), Times.Never);
         _appointments.Verify(r => r.AddAsync(It.Is<Appointment>(a =>
             a.Type == AppointmentType.Dental && a.IsUrgent && a.DurationMinutes == 60 && a.PetId == PetId)), Times.Once);
     }
