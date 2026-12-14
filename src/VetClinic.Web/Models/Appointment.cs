@@ -26,7 +26,7 @@ public class Appointment
 
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Scheduled;
 
-    [StringLength(500, ErrorMessage = "Примітка — до 500 символів.")]
+    [StringLength(500, ErrorMessage = "Примітка — до {1} символів.")]
     public string? Notes { get; set; }
 
     public decimal EstimatedPrice { get; set; }

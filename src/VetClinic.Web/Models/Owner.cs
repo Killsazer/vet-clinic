@@ -7,7 +7,7 @@ public class Owner
     public int Id { get; set; }
 
     [Required(ErrorMessage = "Вкажіть ПІБ власника.")]
-    [StringLength(100, MinimumLength = 2, ErrorMessage = "ПІБ має містити від 2 до 100 символів.")]
+    [StringLength(100, MinimumLength = 2, ErrorMessage = "ПІБ має містити від {2} до {1} символів.")]
     public string FullName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Вкажіть номер телефону.")]

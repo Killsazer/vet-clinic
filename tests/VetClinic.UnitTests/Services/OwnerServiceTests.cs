@@ -170,4 +170,49 @@ public class OwnerServiceTests
         Assert.Equal("Власника не знайдено.", ex.Message);
         _owners.Verify(r => r.DeleteAsync(It.IsAny<Owner>()), Times.Never);
     }
+
+    /// <summary>
+    /// UT-103. Два одночасні запити з однаковим телефоном: перевірка сервісу пройшла, але унікальний індекс
+    /// відхилив вставку (DuplicateValueException з репозиторію) — користувач отримує ту саму дружню помилку
+    /// OWNER_PHONE_DUPLICATE, а не збій сервера.
+    /// </summary>
+    [Fact]
+    public async Task CreateAsync_UniqueIndexRejectsInsert_ThrowsDuplicatePhone()
+    {
+        // Arrange
+        _owners.Setup(r => r.GetByPhoneAsync(Phone)).ReturnsAsync((Owner?)null);
+        _owners.Setup(r => r.AddAsync(It.IsAny<Owner>()))
+            .ThrowsAsync(new DuplicateValueException(new InvalidOperationException()));
+        var sut = CreateSut();
+
+        // Act
+        Func<Task> act = () => sut.CreateAsync(NewOwner(0));
+
+        // Assert
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(act);
+        Assert.Equal("OWNER_PHONE_DUPLICATE", ex.Code);
+        Assert.Equal("Власник з таким номером телефону вже існує.", ex.Message);
+    }
+
+    /// <summary>
+    /// UT-104. Те саме під час редагування: унікальний індекс відхилив оновлення телефону —
+    /// повертається OWNER_PHONE_DUPLICATE з тим самим текстом.
+    /// </summary>
+    [Fact]
+    public async Task UpdateAsync_UniqueIndexRejectsUpdate_ThrowsDuplicatePhone()
+    {
+        // Arrange
+        _owners.Setup(r => r.GetByIdAsync(OwnerId)).ReturnsAsync(NewOwner());
+        _owners.Setup(r => r.GetByPhoneAsync("+380671234567")).ReturnsAsync((Owner?)null);
+        _owners.Setup(r => r.UpdateAsync(It.IsAny<Owner>()))
+            .ThrowsAsync(new DuplicateValueException(new InvalidOperationException()));
+        var sut = CreateSut();
+
+        // Act
+        Func<Task> act = () => sut.UpdateAsync(NewOwner(phone: "+380671234567"));
+
+        // Assert
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(act);
+        Assert.Equal("Власник з таким номером телефону вже існує.", ex.Message);
+    }
 }

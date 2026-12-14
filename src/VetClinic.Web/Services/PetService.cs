@@ -8,12 +8,15 @@ namespace VetClinic.Web.Services;
 public class PetService : IPetService
 {
     private readonly IPetRepository _pets;
+    private readonly IOwnerRepository _owners;
     private readonly IAppointmentRepository _appointments;
     private readonly TimeProvider _time;
 
-    public PetService(IPetRepository pets, IAppointmentRepository appointments, TimeProvider time)
+    public PetService(IPetRepository pets, IOwnerRepository owners, IAppointmentRepository appointments,
+        TimeProvider time)
     {
         _pets = pets;
+        _owners = owners;
         _appointments = appointments;
         _time = time;
     }
@@ -28,6 +31,7 @@ public class PetService : IPetService
     public async Task<Pet> CreateAsync(Pet pet)
     {
         ValidateBirthDate(pet.BirthDate);
+        await EnsureOwnerExistsAsync(pet.OwnerId);
         await _pets.AddAsync(pet);
         return pet;
     }
@@ -37,6 +41,7 @@ public class PetService : IPetService
         ValidateBirthDate(pet.BirthDate);
 
         var stored = await _pets.GetByIdAsync(pet.Id) ?? throw new NotFoundException(Messages.PetNotFound);
+        await EnsureOwnerExistsAsync(pet.OwnerId);
         stored.Name = pet.Name;
         stored.Species = pet.Species;
         stored.BirthDate = pet.BirthDate;
@@ -59,6 +64,14 @@ public class PetService : IPetService
         }
 
         await _pets.DeleteAsync(pet);
+    }
+
+    private async Task EnsureOwnerExistsAsync(int ownerId)
+    {
+        if (await _owners.GetByIdAsync(ownerId) is null)
+        {
+            throw new NotFoundException(Messages.OwnerNotFound);
+        }
     }
 
     private void ValidateBirthDate(DateOnly birthDate)

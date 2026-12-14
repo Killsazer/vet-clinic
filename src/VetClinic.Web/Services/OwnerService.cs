@@ -25,7 +25,7 @@ public class OwnerService : IOwnerService
             throw new BusinessRuleException("OWNER_PHONE_DUPLICATE", DuplicatePhoneMessage);
         }
 
-        await _owners.AddAsync(owner);
+        await SaveAsync(() => _owners.AddAsync(owner));
         return owner;
     }
 
@@ -42,7 +42,7 @@ public class OwnerService : IOwnerService
         stored.FullName = owner.FullName;
         stored.Phone = owner.Phone;
         stored.Email = owner.Email;
-        await _owners.UpdateAsync(stored);
+        await SaveAsync(() => _owners.UpdateAsync(stored));
         return stored;
     }
 
@@ -57,5 +57,17 @@ public class OwnerService : IOwnerService
         }
 
         await _owners.DeleteAsync(owner);
+    }
+
+    private static async Task SaveAsync(Func<Task> save)
+    {
+        try
+        {
+            await save();
+        }
+        catch (DuplicateValueException)
+        {
+            throw new BusinessRuleException("OWNER_PHONE_DUPLICATE", DuplicatePhoneMessage);
+        }
     }
 }

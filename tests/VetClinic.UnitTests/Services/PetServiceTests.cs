@@ -14,16 +14,18 @@ namespace VetClinic.UnitTests.Services;
 public class PetServiceTests
 {
     private readonly Mock<IPetRepository> _pets = new();
+    private readonly Mock<IOwnerRepository> _owners = new();
     private readonly Mock<IAppointmentRepository> _appointments = new();
     private readonly FakeTimeProvider _time = CreateClock();
 
     public PetServiceTests()
     {
         _pets.Setup(r => r.GetByIdAsync(PetId)).ReturnsAsync(Dog());
+        _owners.Setup(r => r.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((int id) => new Owner { Id = id });
         _appointments.Setup(r => r.GetByPetAsync(It.IsAny<int>())).ReturnsAsync(new List<Appointment>());
     }
 
-    private PetService CreateSut() => new(_pets.Object, _appointments.Object, _time);
+    private PetService CreateSut() => new(_pets.Object, _owners.Object, _appointments.Object, _time);
 
     private static Pet NewPet(DateOnly birthDate)
     {
@@ -237,6 +239,53 @@ public class PetServiceTests
         var ex = await Assert.ThrowsAsync<BusinessRuleException>(act);
         Assert.Equal("PET_BIRTHDATE_FUTURE", ex.Code);
         _pets.Verify(r => r.GetByIdAsync(It.IsAny<int>()), Times.Never);
+        _pets.Verify(r => r.UpdateAsync(It.IsAny<Pet>()), Times.Never);
+    }
+
+    /// <summary>
+    /// UT-105. Створення тварини з неіснуючим власником (підроблений запит): NotFoundException
+    /// «Власника не знайдено.», тварина не додається.
+    /// </summary>
+    [Fact]
+    public async Task CreateAsync_UnknownOwner_ThrowsNotFoundAndDoesNotAdd()
+    {
+        // Arrange
+        _owners.Setup(r => r.GetByIdAsync(99)).ReturnsAsync((Owner?)null);
+        var sut = CreateSut();
+        var pet = NewPet(new DateOnly(2024, 1, 15));
+        pet.OwnerId = 99;
+
+        // Act
+        Func<Task> act = () => sut.CreateAsync(pet);
+
+        // Assert
+        var ex = await Assert.ThrowsAsync<NotFoundException>(act);
+        Assert.Equal("Власника не знайдено.", ex.Message);
+        _pets.Verify(r => r.AddAsync(It.IsAny<Pet>()), Times.Never);
+    }
+
+    /// <summary>
+    /// UT-106. Перенесення тварини до неіснуючого власника під час редагування відхиляється
+    /// «Власника не знайдено.», збережена тварина не змінюється і не оновлюється.
+    /// </summary>
+    [Fact]
+    public async Task UpdateAsync_UnknownOwner_ThrowsNotFoundAndKeepsStored()
+    {
+        // Arrange
+        var stored = Dog();
+        _pets.Setup(r => r.GetByIdAsync(PetId)).ReturnsAsync(stored);
+        _owners.Setup(r => r.GetByIdAsync(99)).ReturnsAsync((Owner?)null);
+        var sut = CreateSut();
+        var edited = Dog();
+        edited.OwnerId = 99;
+
+        // Act
+        Func<Task> act = () => sut.UpdateAsync(edited);
+
+        // Assert
+        var ex = await Assert.ThrowsAsync<NotFoundException>(act);
+        Assert.Equal("Власника не знайдено.", ex.Message);
+        Assert.Equal(OwnerId, stored.OwnerId);
         _pets.Verify(r => r.UpdateAsync(It.IsAny<Pet>()), Times.Never);
     }
 }

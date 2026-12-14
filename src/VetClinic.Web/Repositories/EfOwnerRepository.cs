@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using VetClinic.Web.Data;
 using VetClinic.Web.Infrastructure;
@@ -7,6 +8,8 @@ namespace VetClinic.Web.Repositories;
 
 public class EfOwnerRepository : IOwnerRepository
 {
+    private const int SqliteUniqueConstraint = 2067;
+
     private readonly VetClinicDbContext _db;
 
     public EfOwnerRepository(VetClinicDbContext db) => _db = db;
@@ -34,7 +37,7 @@ public class EfOwnerRepository : IOwnerRepository
     public async Task AddAsync(Owner o)
     {
         _db.Owners.Add(o);
-        await _db.SaveChangesAsync();
+        await SaveAsync();
     }
 
     public async Task UpdateAsync(Owner o)
@@ -44,12 +47,25 @@ public class EfOwnerRepository : IOwnerRepository
             _db.Owners.Update(o);
         }
 
-        await _db.SaveChangesAsync();
+        await SaveAsync();
     }
 
     public async Task DeleteAsync(Owner o)
     {
         _db.Owners.Remove(o);
         await _db.SaveChangesAsync();
+    }
+
+    // the phone check in the service and the insert are not atomic; the unique index is the last guard
+    private async Task SaveAsync()
+    {
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: SqliteUniqueConstraint })
+        {
+            throw new DuplicateValueException(ex);
+        }
     }
 }
