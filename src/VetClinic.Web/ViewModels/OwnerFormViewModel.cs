@@ -11,7 +11,7 @@ public class OwnerFormViewModel
 
     // trimmed on binding, so the length rule checks the name that will actually be stored
     [Required(ErrorMessage = "Вкажіть ПІБ власника.")]
-    [StringLength(100, MinimumLength = 2, ErrorMessage = "ПІБ має містити від 2 до 100 символів.")]
+    [StringLength(100, MinimumLength = 2, ErrorMessage = "ПІБ має містити від {2} до {1} символів.")]
     public string? FullName
     {
         get => _fullName;
@@ -22,7 +22,7 @@ public class OwnerFormViewModel
     [RegularExpression(@"^\+380\d{9}$", ErrorMessage = "Телефон має бути у форматі +380XXXXXXXXX.")]
     public string? Phone { get; set; }
 
-    [MaxLength(100, ErrorMessage = "Електронна адреса має містити до 100 символів.")]
+    [MaxLength(100, ErrorMessage = "Електронна адреса має містити до {1} символів.")]
     [EmailAddress(ErrorMessage = "Некоректна електронна адреса.")]
     public string? Email { get; set; }
 

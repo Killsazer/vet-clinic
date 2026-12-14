@@ -24,6 +24,11 @@ public static class UkFormat
 
     public static string TimeRange(TimeOnly start, TimeOnly end) => $"{Time(start)}–{Time(end)}";
 
+    public static string Percent(decimal value) => value.ToString("0.##", Culture) + " %";
+
+    /// <summary>Plain number without trailing zeros, e.g. 0,1 or 100.</summary>
+    public static string Plain(decimal value) => value.ToString("0.##", Culture);
+
     public static string Number(decimal value) => value.ToString("F2", Culture);
 
     public static string Money(decimal value) => Number(value) + " грн";

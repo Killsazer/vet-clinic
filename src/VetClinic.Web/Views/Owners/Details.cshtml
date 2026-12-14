@@ -35,11 +35,11 @@
         <p class="loyalty-line" data-testid="owner-completed-visits">Завершених візитів: @Model.CompletedVisits</p>
         @if (Model.IsLoyal)
         {
-            <span class="loyalty-badge" data-testid="owner-loyalty-badge">Постійний клієнт −10 %</span>
+            <span class="loyalty-badge" data-testid="owner-loyalty-badge">Постійний клієнт −@UkFormat.Percent(ClinicRules.LoyaltyDiscountPercent)</span>
         }
         else
         {
-            <p class="text-muted small mb-0">Знижка 10 % діє з п'ятого візиту.</p>
+            <p class="text-muted small mb-0">Знижка @UkFormat.Percent(ClinicRules.LoyaltyDiscountPercent) діє з @(ClinicRules.LoyaltyMinCompletedVisits + 1)-го візиту.</p>
         }
     </section>
 </div>

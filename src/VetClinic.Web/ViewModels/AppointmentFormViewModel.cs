@@ -24,7 +24,7 @@ public class AppointmentFormViewModel
 
     public bool IsUrgent { get; set; }
 
-    [StringLength(500, ErrorMessage = "Примітка — до 500 символів.")]
+    [StringLength(500, ErrorMessage = "Примітка — до {1} символів.")]
     public string? Notes { get; set; }
 
     public List<SelectListItem> Pets { get; set; } = new();

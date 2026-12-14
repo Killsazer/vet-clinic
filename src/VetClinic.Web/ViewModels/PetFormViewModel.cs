@@ -12,7 +12,7 @@ public class PetFormViewModel
     public int Id { get; set; }
 
     [Required(ErrorMessage = "Вкажіть кличку тварини.")]
-    [StringLength(50, ErrorMessage = "Кличка має містити до 50 символів.")]
+    [StringLength(50, ErrorMessage = "Кличка має містити до {1} символів.")]
     public string? Name { get; set; }
 
     [Required(ErrorMessage = "Оберіть вид тварини.")]
