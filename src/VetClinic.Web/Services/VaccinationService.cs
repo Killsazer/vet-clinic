@@ -129,15 +129,18 @@ public class VaccinationService : IVaccinationService
         var all = await _vaccinations.GetAllAsync();
 
         // a pet's species may have changed since the shot; vaccines that no longer apply are not shown
-        // on the card and must not be counted either (the repository loads Pet with each vaccination)
+        // on the card and must not be counted either
         return all
-            .Where(v => v.Pet is null || IsApplicable(v.Type, v.Pet.Species))
+            .Where(v => IsApplicable(v.Type, PetOf(v).Species))
             .GroupBy(v => (v.PetId, v.Type))
             .Select(g => g.OrderByDescending(v => v.VaccinatedOn).First())
             .Where(v => StateOf(v.NextDueOn, today) == VaccinationState.Overdue)
             .Select(v => (v.PetId, v.Type))
             .ToList();
     }
+
+    private static Pet PetOf(Vaccination v) =>
+        v.Pet ?? throw new InvalidOperationException("Vaccinations must be loaded together with their pet.");
 
     private static bool IsApplicable(VaccineType type, Species species) =>
         Rules.Any(r => r.Type == type && r.Species.Contains(species));

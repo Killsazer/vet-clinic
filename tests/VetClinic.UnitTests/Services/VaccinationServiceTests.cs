@@ -126,7 +126,7 @@ public class VaccinationServiceTests
         var nextDue = Today.AddDays(offsetDays);
         _vaccinations.Setup(r => r.GetByPetAsync(RabbitId)).ReturnsAsync(new List<Vaccination>
         {
-            Vaccination(RabbitId, VaccineType.Rhd, nextDue.AddDays(-180), nextDue)
+            Vaccination(Rabbit(), VaccineType.Rhd, nextDue.AddDays(-180), nextDue)
         });
         var sut = CreateSut();
 
@@ -266,11 +266,11 @@ public class VaccinationServiceTests
     public async Task GetScheduleAsync_SeveralRabiesShots_UsesLatestAndListsMissingComplex()
     {
         // Arrange
-        var latest = Vaccination(PetId, VaccineType.Rabies, new DateOnly(2026, 6, 1), new DateOnly(2027, 6, 1));
+        var latest = Vaccination(Dog(), VaccineType.Rabies, new DateOnly(2026, 6, 1), new DateOnly(2027, 6, 1));
         _vaccinations.Setup(r => r.GetByPetAsync(PetId)).ReturnsAsync(new List<Vaccination>
         {
             latest,
-            Vaccination(PetId, VaccineType.Rabies, new DateOnly(2025, 6, 1), new DateOnly(2026, 6, 1))
+            Vaccination(Dog(), VaccineType.Rabies, new DateOnly(2025, 6, 1), new DateOnly(2026, 6, 1))
         });
         var sut = CreateSut();
 
@@ -295,10 +295,10 @@ public class VaccinationServiceTests
         // Arrange
         _vaccinations.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Vaccination>
         {
-            Vaccination(PetId, VaccineType.Rabies, new DateOnly(2025, 1, 10), new DateOnly(2026, 1, 10)),
-            Vaccination(PetId, VaccineType.Rabies, new DateOnly(2026, 12, 1), new DateOnly(2027, 12, 1)),
-            Vaccination(PetId, VaccineType.Complex, new DateOnly(2026, 2, 28), new DateOnly(2027, 2, 28)),
-            Vaccination(RabbitId, VaccineType.Rhd, new DateOnly(2026, 7, 5), new DateOnly(2027, 1, 1))
+            Vaccination(Dog(), VaccineType.Rabies, new DateOnly(2025, 1, 10), new DateOnly(2026, 1, 10)),
+            Vaccination(Dog(), VaccineType.Rabies, new DateOnly(2026, 12, 1), new DateOnly(2027, 12, 1)),
+            Vaccination(Dog(), VaccineType.Complex, new DateOnly(2026, 2, 28), new DateOnly(2027, 2, 28)),
+            Vaccination(Rabbit(), VaccineType.Rhd, new DateOnly(2026, 7, 5), new DateOnly(2027, 1, 1))
         });
         var sut = CreateSut();
 
@@ -341,9 +341,9 @@ public class VaccinationServiceTests
         // Arrange
         _vaccinations.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Vaccination>
         {
-            Vaccination(PetId, VaccineType.Rabies, new DateOnly(2025, 1, 10), new DateOnly(2026, 1, 10)),
-            Vaccination(PetId, VaccineType.Rabies, new DateOnly(2026, 12, 1), new DateOnly(2027, 12, 1)),
-            Vaccination(RabbitId, VaccineType.Rhd, new DateOnly(2026, 7, 5), new DateOnly(2027, 1, 1))
+            Vaccination(Dog(), VaccineType.Rabies, new DateOnly(2025, 1, 10), new DateOnly(2026, 1, 10)),
+            Vaccination(Dog(), VaccineType.Rabies, new DateOnly(2026, 12, 1), new DateOnly(2027, 12, 1)),
+            Vaccination(Rabbit(), VaccineType.Rhd, new DateOnly(2026, 7, 5), new DateOnly(2027, 1, 1))
         });
         var sut = CreateSut();
 
@@ -370,8 +370,8 @@ public class VaccinationServiceTests
         _pets.Setup(r => r.SearchAsync(null, null)).ReturnsAsync(new List<Pet> { dog, rabbit, cat });
         _vaccinations.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Vaccination>
         {
-            Vaccination(PetId, VaccineType.Rabies, new DateOnly(2026, 6, 1), new DateOnly(2027, 6, 1)),
-            Vaccination(RabbitId, VaccineType.Rhd, new DateOnly(2026, 9, 1), new DateOnly(2027, 2, 28))
+            Vaccination(Dog(), VaccineType.Rabies, new DateOnly(2026, 6, 1), new DateOnly(2027, 6, 1)),
+            Vaccination(Rabbit(), VaccineType.Rhd, new DateOnly(2026, 9, 1), new DateOnly(2027, 2, 28))
         });
         var sut = CreateSut();
 
@@ -419,9 +419,9 @@ public class VaccinationServiceTests
         var rabbit = Rabbit();
         _vaccinations.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Vaccination>
         {
-            WithPet(Vaccination(formerCat.Id, VaccineType.Rabies, new DateOnly(2026, 2, 20), new DateOnly(2027, 2, 20)), formerCat),
-            WithPet(Vaccination(formerCat.Id, VaccineType.Complex, new DateOnly(2026, 2, 1), new DateOnly(2027, 2, 1)), formerCat),
-            WithPet(Vaccination(rabbit.Id, VaccineType.Rhd, new DateOnly(2026, 9, 1), new DateOnly(2027, 2, 28)), rabbit)
+            Vaccination(formerCat, VaccineType.Rabies, new DateOnly(2026, 2, 20), new DateOnly(2027, 2, 20)),
+            Vaccination(formerCat, VaccineType.Complex, new DateOnly(2026, 2, 1), new DateOnly(2027, 2, 1)),
+            Vaccination(rabbit, VaccineType.Rhd, new DateOnly(2026, 9, 1), new DateOnly(2027, 2, 28))
         });
         var sut = CreateSut();
 
@@ -446,8 +446,8 @@ public class VaccinationServiceTests
         _pets.Setup(r => r.SearchAsync(null, null)).ReturnsAsync(new List<Pet> { formerCat, rabbit });
         _vaccinations.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Vaccination>
         {
-            WithPet(Vaccination(formerCat.Id, VaccineType.Rabies, new DateOnly(2026, 2, 20), new DateOnly(2027, 2, 20)), formerCat),
-            WithPet(Vaccination(rabbit.Id, VaccineType.Rhd, new DateOnly(2026, 9, 1), new DateOnly(2027, 2, 28)), rabbit)
+            Vaccination(formerCat, VaccineType.Rabies, new DateOnly(2026, 2, 20), new DateOnly(2027, 2, 20)),
+            Vaccination(rabbit, VaccineType.Rhd, new DateOnly(2026, 9, 1), new DateOnly(2027, 2, 28))
         });
         var sut = CreateSut();
 
@@ -459,9 +459,24 @@ public class VaccinationServiceTests
         Assert.DoesNotContain(result, p => p.Id == formerCat.Id);
     }
 
-    private static Vaccination WithPet(Vaccination vaccination, Pet pet)
+    /// <summary>
+    /// UT-107. Контракт репозиторію: щеплення завантажуються разом із твариною. Якщо тварину не завантажено,
+    /// сервіс не може перевірити, чи щеплення застосовне до її виду, і явно повідомляє про порушення контракту
+    /// (InvalidOperationException), а не рахує такі щеплення мовчки.
+    /// </summary>
+    [Fact]
+    public async Task CountOverdueAsync_VaccinationLoadedWithoutPet_ThrowsInvalidOperation()
     {
-        vaccination.Pet = pet;
-        return vaccination;
+        // Arrange
+        var withoutPet = Vaccination(Dog(), VaccineType.Rabies, new DateOnly(2025, 6, 1), new DateOnly(2026, 6, 1));
+        withoutPet.Pet = null;
+        _vaccinations.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Vaccination> { withoutPet });
+        var sut = CreateSut();
+
+        // Act
+        Func<Task> act = () => sut.CountOverdueAsync();
+
+        // Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(act);
     }
 }

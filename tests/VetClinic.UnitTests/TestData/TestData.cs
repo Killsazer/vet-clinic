@@ -112,8 +112,9 @@ public static class TestData
         AllowedSpecies = SpeciesFlags.Dog | SpeciesFlags.Cat | SpeciesFlags.Rabbit
     };
 
-    public static Vaccination Vaccination(int petId, VaccineType type, DateOnly on, DateOnly nextDue) => new()
+    /// <summary>Щеплення разом із твариною — так його повертає репозиторій.</summary>
+    public static Vaccination Vaccination(Pet pet, VaccineType type, DateOnly on, DateOnly nextDue) => new()
     {
-        PetId = petId, Type = type, VaccinatedOn = on, NextDueOn = nextDue
+        PetId = pet.Id, Pet = pet, Type = type, VaccinatedOn = on, NextDueOn = nextDue
     };
 }
