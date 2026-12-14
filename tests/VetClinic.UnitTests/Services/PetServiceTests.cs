@@ -9,7 +9,7 @@ using static VetClinic.UnitTests.TestData.TestData;
 namespace VetClinic.UnitTests.Services;
 
 /// <summary>
-/// R3–R4 — тварини: допустима дата народження, заборона видалення тварини із запланованими прийомами.
+/// R3–R4 — тварини: допустима дата народження, заборона видалення тварини, яка має записи на прийом.
 /// </summary>
 public class PetServiceTests
 {
@@ -77,7 +77,7 @@ public class PetServiceTests
 
     /// <summary>
     /// UT-53. Тварину із запланованим прийомом (поряд із завершеним) видалити не можна —
-    /// «Неможливо видалити тварину із запланованими прийомами.», видалення не виконується.
+    /// «Неможливо видалити тварину, яка має записи на прийом.», видалення не виконується.
     /// </summary>
     [Fact]
     public async Task DeleteAsync_PetWithScheduledAppointment_ThrowsAndDoesNotDelete()
@@ -95,36 +95,60 @@ public class PetServiceTests
 
         // Assert
         var ex = await Assert.ThrowsAsync<BusinessRuleException>(act);
-        Assert.Equal("Неможливо видалити тварину із запланованими прийомами.", ex.Message);
+        Assert.Equal("Неможливо видалити тварину, яка має записи на прийом.", ex.Message);
         _pets.Verify(r => r.DeleteAsync(It.IsAny<Pet>()), Times.Never);
     }
 
     /// <summary>
-    /// UT-54. Тварина лише із завершеними, скасованими й пропущеними прийомами видаляється рівно один раз.
+    /// UT-54. Тварина без жодного запису на прийом видаляється рівно один раз — саме той об'єкт,
+    /// який повернув репозиторій.
     /// </summary>
     [Fact]
-    public async Task DeleteAsync_OnlyFinishedAppointments_DeletesOnce()
+    public async Task DeleteAsync_NoAppointments_DeletesOnce()
     {
         // Arrange
-        _appointments.Setup(r => r.GetByPetAsync(PetId)).ReturnsAsync(new List<Appointment>
-        {
-            Appointment(1, At("2027-02-01T10:00"), AppointmentStatus.Completed),
-            Appointment(2, At("2027-03-05T10:00"), AppointmentStatus.Cancelled),
-            Appointment(3, At("2027-02-15T10:00"), AppointmentStatus.NoShow)
-        });
+        var stored = Dog();
+        _pets.Setup(r => r.GetByIdAsync(PetId)).ReturnsAsync(stored);
         var sut = CreateSut();
 
         // Act
         await sut.DeleteAsync(PetId);
 
         // Assert
-        _pets.Verify(r => r.DeleteAsync(It.Is<Pet>(p => p.Id == PetId)), Times.Once);
+        _pets.Verify(r => r.DeleteAsync(stored), Times.Once);
+    }
+
+    /// <summary>
+    /// UT-101. Тварину лише із завершеним, скасованим або пропущеним прийомом теж не можна видалити:
+    /// історія візитів зберігається (від неї залежить знижка постійного клієнта) — PET_HAS_APPOINTMENTS,
+    /// видалення не виконується.
+    /// </summary>
+    [Theory]
+    [InlineData(AppointmentStatus.Completed)]
+    [InlineData(AppointmentStatus.Cancelled)]
+    [InlineData(AppointmentStatus.NoShow)]
+    public async Task DeleteAsync_OnlyFinishedAppointment_ThrowsAndDoesNotDelete(AppointmentStatus status)
+    {
+        // Arrange
+        _appointments.Setup(r => r.GetByPetAsync(PetId)).ReturnsAsync(new List<Appointment>
+        {
+            Appointment(1, At("2027-02-01T10:00"), status)
+        });
+        var sut = CreateSut();
+
+        // Act
+        Func<Task> act = () => sut.DeleteAsync(PetId);
+
+        // Assert
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(act);
+        Assert.Equal("PET_HAS_APPOINTMENTS", ex.Code);
+        _pets.Verify(r => r.DeleteAsync(It.IsAny<Pet>()), Times.Never);
     }
 
     // ---------- додаткові випадки (UT-56+) ----------
 
     /// <summary>
-    /// UT-79. Запланований прийом у минулому теж блокує видалення (правило R4 — Scheduled будь-якої дати).
+    /// UT-79. Запланований прийом у минулому теж блокує видалення (правило R4 — будь-який запис будь-якої дати).
     /// </summary>
     [Fact]
     public async Task DeleteAsync_ScheduledInPast_StillBlocksDeletion()
@@ -141,7 +165,7 @@ public class PetServiceTests
 
         // Assert
         var ex = await Assert.ThrowsAsync<BusinessRuleException>(act);
-        Assert.Equal("PET_HAS_SCHEDULED", ex.Code);
+        Assert.Equal("PET_HAS_APPOINTMENTS", ex.Code);
         _pets.Verify(r => r.DeleteAsync(It.IsAny<Pet>()), Times.Never);
     }
 

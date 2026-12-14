@@ -50,11 +50,12 @@ public class PetService : IPetService
     {
         var pet = await _pets.GetByIdAsync(id) ?? throw new NotFoundException(Messages.PetNotFound);
 
+        // completed visits count towards the owner's loyalty discount, so the history must stay
         var appointments = await _appointments.GetByPetAsync(id);
-        if (appointments.Any(a => a.Status == AppointmentStatus.Scheduled))
+        if (appointments.Count > 0)
         {
-            throw new BusinessRuleException("PET_HAS_SCHEDULED",
-                "Неможливо видалити тварину із запланованими прийомами.");
+            throw new BusinessRuleException("PET_HAS_APPOINTMENTS",
+                "Неможливо видалити тварину, яка має записи на прийом.");
         }
 
         await _pets.DeleteAsync(pet);

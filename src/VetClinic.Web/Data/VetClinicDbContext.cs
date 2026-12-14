@@ -52,7 +52,7 @@ public class VetClinicDbContext : DbContext
             e.HasOne(a => a.Pet)
                 .WithMany(p => p.Appointments)
                 .HasForeignKey(a => a.PetId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
             e.HasOne(a => a.Veterinarian)
                 .WithMany(v => v.Appointments)
                 .HasForeignKey(a => a.VeterinarianId)
